@@ -1112,7 +1112,7 @@
     "sha256": "e5e2a7e8cb242caa6f12da0340ab5cb2ec7085620759baac68fecbe87caf2872",
     "bytes": 438252
    },
-   "settings": "screenshot v1 lossless-webp preview 1280",
+   "settings": "screenshot v2 lossless-webp one file",
    "redactions": 0,
    "oriented": [
     1920,
@@ -1126,14 +1126,6 @@
      "role": "display",
      "width": 1920,
      "height": 1200
-    },
-    {
-     "path": "assets/media/omnimux-panes-thumb.webp",
-     "bytes": 239758,
-     "sha256": "b20be81ee6742a0a3b6b614fdd0158764609a39e723edf1cb6c85a194340f5f2",
-     "role": "thumb",
-     "width": 1280,
-     "height": 800
     }
    ]
   },

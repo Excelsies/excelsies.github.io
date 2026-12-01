@@ -62,6 +62,25 @@ function onFocusin(ev) {
     (tabbables(t.el)[0] || t.el).focus();
 }
 
+// A trapped container marked `data-scroll-lock` keeps the wheel from the page behind it. `overscroll-behavior: contain` is not enough: a box with nothing to scroll does not hold the wheel in
+// Firefox, nor does one at its end, and the veil is not a scroller at all. So a wheel scroll is let through only when an element between the pointer and the container can scroll that way
+// (it then scrolls, and no further); anything else is canceled, so the page never moves. A scroll with Ctrl held is the browser's zoom, and is left alone.
+function canScroll(el, dx, dy) {
+    const s = el.ownerDocument.defaultView.getComputedStyle(el);
+    const y = /auto|scroll/.test(s.overflowY) && el.scrollHeight > el.clientHeight && ((dy > 0 && el.scrollTop + el.clientHeight < el.scrollHeight - 0.5) || (dy < 0 && el.scrollTop > 0.5));
+    const x = /auto|scroll/.test(s.overflowX) && el.scrollWidth > el.clientWidth && ((dx > 0 && el.scrollLeft + el.clientWidth < el.scrollWidth - 0.5) || (dx < 0 && el.scrollLeft > 0.5));
+    return y || x;
+}
+
+function onWheel(ev) {
+    const t = newest();
+    if (!t || !t.el.hasAttribute('data-scroll-lock') || ev.ctrlKey) return;
+    for (let n = ev.target instanceof Element ? ev.target : null; n && t.el.contains(n); n = n.parentElement) {
+        if (canScroll(n, ev.deltaX, ev.deltaY)) return;
+    }
+    ev.preventDefault();
+}
+
 // Restore for an ended trap (§3 C2): the element recorded when it began, if
 // it is still on the page; else the trap under it, its first tabbable or its
 // container; else nowhere.
@@ -86,6 +105,7 @@ function install(d) {
     doc = d;
     d.addEventListener('keydown', onKeydown, true);
     d.addEventListener('focusin', onFocusin, true);
+    d.addEventListener('wheel', onWheel, { capture: true, passive: false });
     new d.defaultView.MutationObserver(onMutation).observe(d, { childList: true, subtree: true });
 }
 

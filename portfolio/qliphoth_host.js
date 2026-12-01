@@ -12,6 +12,10 @@ let readLengthPrefixedString, writeSigilString, renderVnodeToDom, vnodes, fragme
 
 export function qliphothSetExports(exports) {
     wasmExports = exports;
+    if (typeof document !== 'undefined' && !focusRevealInstalled) {
+        document.addEventListener('focusin', revealSideways);
+        focusRevealInstalled = true;
+    }
     // Back and forward reach the app only if it can hear them: one popstate
     // listener, installed once, and only for a module that exports
     // qliphoth_location. A module without it gets none.
@@ -22,6 +26,27 @@ export function qliphothSetExports(exports) {
 }
 
 let popstateInstalled = false;
+
+// A box that scrolls sideways shows what takes focus in it. Firefox leaves a focused element where it is when any part of it shows, and moves a box only when the element is wholly out of it: a field
+// that is half in the box stayed half in it when Tab reached it (Chrome scrolls until all of it shows). The box is scrolled the least that shows the element, and an element wider than the box has
+// its start edge put at the box's (what a click on it does). An element marked `data-focus-still` is left where it is, as the Focus effect leaves it.
+let focusRevealInstalled = false;
+
+function revealSideways(event) {
+    const el = event.target;
+    if (!(el instanceof Element) || el.hasAttribute('data-focus-still')) return;
+    for (let box = el.parentElement; box; box = box.parentElement) {
+        const overflow = getComputedStyle(box).overflowX;
+        if ((overflow === 'auto' || overflow === 'scroll') && box.scrollWidth > box.clientWidth) {
+            const edge = box.getBoundingClientRect().left + box.clientLeft;
+            const r = el.getBoundingClientRect();
+            if (r.left < edge || r.right > edge + box.clientWidth) {
+                box.scrollLeft += r.left < edge || r.width > box.clientWidth ? r.left - edge : r.right - edge - box.clientWidth;
+            }
+            return;
+        }
+    }
+}
 
 // The app's exported qliphoth_location(path), with this page's path: pathname,
 // search and hash. A module with no such export is an error, never a location
