@@ -1103,6 +1103,41 @@
    ]
   },
   {
+   "id": "omnimux-panes",
+   "kind": "screenshot",
+   "group": "omnimux",
+   "place": "agents",
+   "source": {
+    "name": "omnimux-panes.png",
+    "sha256": "e5e2a7e8cb242caa6f12da0340ab5cb2ec7085620759baac68fecbe87caf2872",
+    "bytes": 438252
+   },
+   "settings": "screenshot v1 lossless-webp preview 1280",
+   "redactions": 0,
+   "oriented": [
+    1920,
+    1200
+   ],
+   "files": [
+    {
+     "path": "assets/media/omnimux-panes.webp",
+     "bytes": 123822,
+     "sha256": "c73fd92419cd59f0e3fa0ff6ee73ca8b58ce1d17243df66a02d436146f4e8ec2",
+     "role": "display",
+     "width": 1920,
+     "height": 1200
+    },
+    {
+     "path": "assets/media/omnimux-panes-thumb.webp",
+     "bytes": 239758,
+     "sha256": "b20be81ee6742a0a3b6b614fdd0158764609a39e723edf1cb6c85a194340f5f2",
+     "role": "thumb",
+     "width": 1280,
+     "height": 800
+    }
+   ]
+  },
+  {
    "id": "desktop-hyprland",
    "kind": "video",
    "group": "desktop",

@@ -1779,6 +1779,39 @@
     max-width: 56rem;
     min-width: 0;
   }
+  .media-shot {
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 96rem;
+    margin: 0.4rem 0 0;
+    padding: 1rem;
+    background: var(--raised);
+    border: 1px solid var(--line);
+    border-top: 3px solid var(--jewel);
+    border-radius: 1.4rem;
+    cursor: zoom-in;
+  }
+  .media-shot:hover {
+    border-color: var(--gold);
+    border-top-color: var(--jewel);
+  }
+  .media-shot:focus-visible {
+    outline: 2px solid var(--jade);
+    outline-offset: 2px;
+  }
+  .media-shot-img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 0.8rem;
+  }
   .media-strip {
     display: flex;
     flex-wrap: wrap;
@@ -2081,7 +2114,7 @@
   }
   @media (min-width: 1001px) {
     .sgs-body {
-      grid-template-columns: minmax(0, 225fr) minmax(0, 230fr) minmax(0, 187fr) minmax(0, 215fr);
+      grid-template-columns: minmax(0, 225fr) minmax(0, 230fr) minmax(0, 183fr) minmax(0, 219fr);
       grid-template-areas: "srv qry qb qb" "srv qry go go" "res res res val";
       grid-template-rows: auto auto minmax(190px, 1fr);
     }
@@ -2247,14 +2280,14 @@
     text-align: left;
     padding: 3px 24px;
     white-space: nowrap;
-    color: #000000;
+    color: var(--wf-text, #000000);
     border-radius: 0;
   }
   .sgs-item:hover {
-    background-color: #cce8ff;
+    background-color: var(--sg-hot, var(--wf-button, #cce8ff));
   }
-  .sgs-item:focus-visible {
-    background-color: #cce8ff;
+  .sgs-item[data-active="true"] {
+    background-color: var(--sg-hot, var(--wf-button, #cce8ff));
     outline: 2px solid #0078d7;
     outline-offset: -2px;
   }
@@ -2390,6 +2423,11 @@
   .sgs-option {
     padding: 1px 4px;
   }
+  .sgs-option:checked {
+    background: #0078d7 linear-gradient(#0078d7, #0078d7);
+    color: #ffffff;
+    -webkit-text-fill-color: #ffffff;
+  }
   @media (max-width: 1000px) {
     .sgs-option {
       min-height: 44px;
@@ -2458,10 +2496,11 @@
   }
   .sgs-pcell {
     border: 1px solid;
-    padding: 3px 3px;
     font-weight: 400;
     text-align: left;
-    overflow-wrap: anywhere;
+    white-space: nowrap;
+    width: 1%;
+    padding: 3px 1px;
   }
   @media (max-width: 1000px) {
     .sgs-pcell {
@@ -2470,10 +2509,11 @@
   }
   .sgs-phead {
     border: 1px solid;
-    padding: 3px 3px;
     text-align: left;
     font-weight: 600;
-    width: 30%;
+    white-space: nowrap;
+    width: 1%;
+    padding: 3px 1px;
   }
   .sgs-popup {
     position: absolute;
@@ -2486,7 +2526,7 @@
     max-width: calc(100% - 8px);
     padding: 2px;
     border: 1px solid #7a7a7a;
-    background: #f0f0f0;
+    background: var(--wf-back, #f0f0f0);
     box-shadow: 2px 2px 4px rgba(0, 0, 0, .3);
   }
   .sgs-scrim {
@@ -2529,7 +2569,7 @@
   }
   .sgs-vcell {
     border: 1px solid;
-    padding: 2px;
+    padding: 1px 0;
     min-width: 0;
   }
   .sgs-veil {
@@ -2540,7 +2580,7 @@
   }
   .sgs-vtable {
     border-collapse: collapse;
-    table-layout: fixed;
+    table-layout: auto;
     width: 100%;
     font: inherit;
   }
@@ -2906,7 +2946,8 @@
     text-align: right;
     padding-top: 5px;
     margin-right: var(--g);
-    white-space: nowrap;
+    white-space: normal;
+    overflow-wrap: anywhere;
     font-size: 10.5px;
   }
   @media (max-width: 720px) {
@@ -2982,7 +3023,9 @@
     margin-left: auto;
   }
   .tc-parts[data-tc="blabel"] {
-    white-space: nowrap;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    max-height: 23px;
     text-align: right;
   }
   .tc-parts[data-tc="button"] {
@@ -3465,6 +3508,9 @@
     left: 8px;
     padding: 0 4px;
   }
+  .wf-caption[data-wf-part="groupbox-caption"][data-wf-plain="true"] {
+    color: #000000;
+  }
   .wf-cell {
     border: 1px solid;
     margin: 0 -1px -1px 0;
@@ -3533,6 +3579,9 @@
     display: grid;
     gap: 4px;
     min-width: 0;
+  }
+  .wf-group[data-wf-part="groupbox"][data-wf-plain="true"] {
+    border-color: #dcdcdc;
   }
   .wf-host {
     display: flex;
