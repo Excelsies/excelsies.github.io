@@ -38,6 +38,14 @@
     transform: none;
   }
 }
+@keyframes viewer-show {
+  0% {
+    visibility: hidden;
+  }
+  100% {
+    visibility: visible;
+  }
+}
 @layer app {
   .ag-block {
     display: flex;
@@ -1789,7 +1797,7 @@
     display: block;
     box-sizing: border-box;
     width: 100%;
-    max-width: 96rem;
+    max-width: calc(1920px + 2rem + 2px);
     margin: 0.4rem 0 0;
     padding: 1rem;
     background: var(--raised);
@@ -1809,6 +1817,8 @@
   .media-shot-img {
     display: block;
     width: 100%;
+    max-width: 1920px;
+    margin: 0 auto;
     height: auto;
     border-radius: 0.8rem;
   }
@@ -1929,7 +1939,7 @@
     min-height: 0;
     overflow-y: auto;
     box-sizing: border-box;
-    padding: clamp(1.2rem, 1.5vw, 3rem) clamp(1.6rem, 2.2vw, 3rem);
+    padding: clamp(1.2rem, 1.3vw, 3rem) clamp(1.6rem, 2.2vw, 3rem);
     scrollbar-width: thin;
     scrollbar-color: var(--outline) transparent;
     border: 1px solid var(--line);
@@ -1945,9 +1955,6 @@
     .preview {
       overflow-y: visible;
     }
-  }
-  .preview-tight {
-    padding-block: clamp(1.2rem, 1.3vw, 3rem);
   }
   .remake-note {
     margin: 0;
@@ -2114,7 +2121,7 @@
   }
   @media (min-width: 1001px) {
     .sgs-body {
-      grid-template-columns: minmax(0, 225fr) minmax(0, 230fr) minmax(0, 183fr) minmax(0, 219fr);
+      grid-template-columns: minmax(0, 225fr) minmax(0, 230fr) minmax(0, 187fr) minmax(0, 215fr);
       grid-template-areas: "srv qry qb qb" "srv qry go go" "res res res val";
       grid-template-rows: auto auto minmax(190px, 1fr);
     }
@@ -2500,7 +2507,7 @@
     text-align: left;
     white-space: nowrap;
     width: 1%;
-    padding: 3px 1px;
+    padding: 3px 6px;
   }
   @media (max-width: 1000px) {
     .sgs-pcell {
@@ -2513,7 +2520,7 @@
     font-weight: 600;
     white-space: nowrap;
     width: 1%;
-    padding: 3px 1px;
+    padding: 3px 6px;
   }
   .sgs-popup {
     position: absolute;
@@ -2572,6 +2579,12 @@
     padding: 1px 0;
     min-width: 0;
   }
+  @media (min-width: 1001px) {
+    .sgs-vcell {
+      box-sizing: border-box;
+      width: 200px;
+    }
+  }
   .sgs-veil {
     position: fixed;
     inset: 0;
@@ -2583,6 +2596,12 @@
     table-layout: auto;
     width: 100%;
     font: inherit;
+  }
+  @media (min-width: 1001px) {
+    .sgs-vtable {
+      width: max-content;
+      min-width: 100%;
+    }
   }
   .sgs-window {
     display: block;
@@ -3453,7 +3472,13 @@
     margin: 0 auto;
     height: auto;
     border-radius: 0.6rem;
-    width: min(calc(100vw - 4.2rem), calc((100dvh - 20rem) * var(--w) / var(--h)), calc(var(--w) * 1px));
+    width: var(--fit);
+  }
+  .viewer-img-full {
+    display: block;
+    max-width: none;
+    height: auto;
+    width: calc(var(--w) * 1px);
   }
   .viewer-panel {
     position: fixed;
@@ -3473,6 +3498,8 @@
     color: var(--ink);
     border: 1px solid var(--line);
     border-radius: 1.2rem;
+    --fit: min(calc(100vw - 4.2rem), calc((100dvh - 20rem) * var(--w) / var(--h)), calc(var(--w) * 1px));
+    --over: clamp(0, calc((var(--w) * 1px - var(--fit)) / 1px), 1);
   }
   .viewer-scrim {
     position: fixed;
@@ -3480,10 +3507,49 @@
     z-index: 70;
     background: color-mix(in srgb, #000 78%, transparent);
   }
+  .viewer-scroll {
+    min-width: 0;
+    min-height: 0;
+    max-width: calc(100vw - 4.2rem);
+    overflow: auto;
+    border-radius: 0.6rem;
+  }
+  .viewer-scroll:focus-visible {
+    outline: 2px solid var(--jade);
+    outline-offset: 2px;
+  }
   .viewer-text {
     margin: 0;
     font-size: 1.3rem;
     color: var(--muted);
+  }
+  .viewer-toggle {
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+    min-height: 4.4rem;
+    min-width: 4.4rem;
+    padding: 0.6rem 1.8rem;
+    border: 1px solid var(--outline);
+    border-radius: 0.8rem;
+    background: var(--raised);
+    color: var(--ink);
+    font-size: 1.4rem;
+  }
+  .viewer-toggle:hover {
+    border-color: var(--gold);
+    color: var(--gold);
+  }
+  .viewer-toggle:focus-visible {
+    outline: 2px solid var(--jade);
+    outline-offset: 2px;
+  }
+  .viewer-toggle {
+    animation: viewer-show 1s linear paused both;
+    animation-delay: calc(var(--over) * -1s);
   }
   .wf-arrow {
     width: 0;

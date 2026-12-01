@@ -1,4 +1,4 @@
-// Keeps linear memory ahead of the heap. A workaround for a compiler fault, not a feature (finding C15 of the site's reports/upstream/sigil-findings.md).
+// Keeps linear memory ahead of the heap. A workaround for a compiler fault, not a feature (a compiled `match` on an enum reads its widest variant's payload before the tag).
 //
 // The fault: a compiled `match` on an enum loads the payload slots of its widest variant before it checks the tag, so for a value of a narrower variant that is
 // the LAST block of the heap, it reads the 8 or more bytes past the block. The compiler grows memory only when the heap goes BEYOND its end, so a block that ends
@@ -70,7 +70,7 @@ function wrap(fn, memory, heap) {
 
 /// The exports with every function (and the function table's `get`) wrapped in the guard. The input is returned as it is when it cannot be guarded.
 export function guardExports(exports) {
-    // For reproducing the fault on the same driver (the site's reports/upstream/memory-oob): QLIPHOTH_SLACK=off in node's environment leaves the exports unguarded.
+    // For reproducing the fault on the same driver: QLIPHOTH_SLACK=off in node's environment leaves the exports unguarded.
     if (globalThis.process && globalThis.process.env && globalThis.process.env.QLIPHOTH_SLACK === 'off') return exports;
     const heap = exports.__heap_ptr;
     const memory = exports.memory;
