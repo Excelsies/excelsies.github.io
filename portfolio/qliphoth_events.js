@@ -1,0 +1,226 @@
+// The actor model's event bindings: how a `q-on-<event>` vnode prop becomes a
+// listener that delivers to the module's exported qliphoth_event. Carved out of
+// sigil_runtime.js (split first: it sits at the file-size ceiling), which calls
+// bindQliphothEvent from applyVnodeProps. It reads the runtime's live
+// `wasmExports` and its `writeSigilString`.
+
+import { wasmExports, writeSigilString } from './sigil_runtime.js';
+
+// An actor-model binding (docs/specs/ACTOR-MODEL.md §4, §7). The view lowered a
+// binding to a vnode prop `q-on-<event>` holding the index of that binding in
+// the render, and `q-payload-<event>` naming what the event carries: `value`
+// (the target's value, as text), `checked` (as arg 0/1), `key` (as text), or
+// nothing. The module's exported `qliphoth_event(index, text, arg)` takes it
+// from there: it looks the binding up, builds the addressed envelope, delivers
+// it and re-renders. No broadcast, and no function-table index.
+// Whether a key went down on a control (a button, link, input, select, textarea or summary): the browser's own action for
+// Enter and Space there is a click or an edit, which a document-wide handler must not repeat.
+const onControl = (t) => !!t && !!t.closest && !!t.closest('button, a[href], input, select, textarea, summary');
+
+const NAVIGATION_KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'PageUp', 'PageDown']);
+const isField = (t) => !!t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+// A field that takes typed keys, Backspace among them: a text-like input, a textarea, a select (type-ahead), an editable element. A checkbox, radio,
+// range, color or file input, a button input, a button and a link are not (their keys are activation, not typing).
+const TYPING_INPUTS = new Set(['text', 'search', 'url', 'tel', 'email', 'password', 'number', 'date', 'datetime-local', 'month', 'week', 'time']);
+const takesTyping = (t) => !!t && (t.isContentEditable || /^(TEXTAREA|SELECT)$/.test(t.tagName) || (t.tagName === 'INPUT' && TYPING_INPUTS.has(String(t.type).toLowerCase())));
+
+// The keys 'keyown' takes over on an element: moving through a list, choosing, closing. Not while Alt, Ctrl, Meta or Shift is held (Shift+Arrow selects text in the field: that is the field's), and never during an IME composition (those
+// keys then belong to the input method).
+const OWNED_KEYS = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Enter', 'Escape']);
+
+// An element that scrolls on its own and takes the navigation keys while the keyboard is in it (or in anything it holds): marked `data-key-scroll`.
+const inScroller = (t) => !!t && !!t.closest && !!t.closest('[data-key-scroll]');
+
+// Returns what to deliver, or null for an event the binding does not take (no delivery at all).
+function qliphothPayload(rule, event) {
+    const t = event && event.target;
+    if (rule === 'value') return { text: t && t.value != null ? String(t.value) : '', arg: 0n };
+    if (rule === 'checked') return { text: '', arg: t && t.checked ? 1n : 0n };
+    // 'keyown': one of OWNED_KEYS pressed in this element (a text field the app draws a result list for): the browser's action (the caret jumping to the start on ArrowUp,
+    // a form submit on Enter) is canceled and the event goes no further, so a page-wide key handler never sees it; every other key is not delivered and goes on as usual, typing
+    // included. With Shift held (Shift+Arrow selects text in the field) the key is the field's too. The flags are those of 'key'.
+    if (rule === 'keyown') {
+        if (!event || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || !OWNED_KEYS.has(event.key)) return null;
+        event.preventDefault();
+        event.stopPropagation();
+        const held = (onControl(event.target) ? 16 : 0) | (takesTyping(event.target) ? 32 : 0);
+        return { text: String(event.key), arg: BigInt(held) };
+    }
+    // The key name is the text, as before; the modifiers held are the arg, as bit flags (Alt 1, Ctrl 2, Meta 4, Shift 8) and whether it went down on a control (16).
+    // 'keynav' is a key event the app handles itself: the browser's own action for a navigation key (an arrow scrolls the
+    // focused list, Home and End jump the page) is canceled, unless Alt, Ctrl, Meta or Shift is held (Shift+Arrow selects
+    // text) or the key is typed into a field.
+    if (rule === 'key' || rule === 'keynav') {
+        if (rule === 'keynav' && event && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey && NAVIGATION_KEYS.has(event.key) && !isField(event.target) && !inScroller(event.target)) {
+            event.preventDefault();
+        }
+        const held = event ? (event.altKey ? 1 : 0) | (event.ctrlKey ? 2 : 0) | (event.metaKey ? 4 : 0) | (event.shiftKey ? 8 : 0) | (onControl(event.target) ? 16 : 0) | (takesTyping(event.target) ? 32 : 0) | (inScroller(event.target) ? 64 : 0) : 0;
+        return { text: event && event.key != null ? String(event.key) : '', arg: BigInt(held) };
+    }
+    return { text: '', arg: 0n };
+}
+
+// Whether `target` is inside an element whose aria-controls names `el`.
+function qliphothControlledBy(el, target) {
+    if (!el.id) return false;
+    for (const c of el.ownerDocument.querySelectorAll('[aria-controls]')) {
+        if (c.getAttribute('aria-controls') === el.id && c.contains(target)) return true;
+    }
+    return false;
+}
+
+// Deliver one event to the module's exported qliphoth_event, or say why not.
+function qliphothDeliver(prop, eventName, index, text, arg) {
+    const deliver = wasmExports && wasmExports.qliphoth_event;
+    if (typeof deliver !== 'function') {
+        throw new Error(`sigil runtime: ${prop} is bound, but the module exports no qliphoth_event to deliver it to${wasmExports ? '' : ' (no wasm exports registered: instantiate through instantiateWasm() or loadWasm())'}`);
+    }
+    try {
+        // Every Sigil value crosses as an i64: a string as its heap handle.
+        deliver(BigInt(index), BigInt(writeSigilString(text)), arg);
+    } catch (e) {
+        throw new Error(`sigil runtime: qliphoth_event(${index}) for ${eventName} failed: ${e && e.message}`, { cause: e });
+    }
+}
+
+// `q-on-media:<feature>:<value>` (docs/specs/A11Y-HOST-SPEC.md §9, SIGIL-913):
+// the media query `(<feature>: <value>)`, delivered as arg 1 (matches) or 0.
+// The current value goes once per bind, in the microtask after it (never inside
+// the render that bound it), if the element is still on the page and this is
+// still its binding; a change goes while the element is on the page; once the
+// element has left, the listener removes itself and delivers nothing. A host
+// with no matchMedia is an error at once, never a binding that never fires.
+function bindMedia(el, prop, index, rule, key) {
+    const win = el.ownerDocument.defaultView;
+    if (!win || typeof win.matchMedia !== 'function') {
+        throw new Error(`sigil runtime: ${prop}: this host has no matchMedia, so a media binding cannot be told its query's value`);
+    }
+    const colon = key.indexOf(':');
+    const query = colon < 0 ? `(${key})` : `(${key.slice(0, colon)}: ${key.slice(colon + 1)})`;
+    const mql = win.matchMedia(query);
+    const current = () => el.__sigilOn && el.__sigilOn[prop] && el.__sigilOn[prop].listener === listener;
+    const send = () => qliphothDeliver(prop, query, index, '', mql.matches ? 1n : 0n);
+    function listener() {
+        // Gone from the page, or no longer the element's binding (a re-bind
+        // replaced it): remove itself and deliver nothing, never to a stale index.
+        if (!el.isConnected || !current()) {
+            mql.removeEventListener('change', listener);
+            if (current()) delete el.__sigilOn[prop];
+            return;
+        }
+        send();
+    }
+    mql.addEventListener('change', listener);
+    (el.__sigilOn ??= {})[prop] = { listener, eventName: 'change', value: index, payload: rule, target: mql };
+    queueMicrotask(() => { if (el.isConnected && current()) send(); });
+}
+
+// 'drag' (bound on pointerdown): the host follows the pointer itself, with no message to the module while it moves, and tells the module once,
+// when the pointer is released after moving: the text is "x,y,w,h" (the dragged element's center in window coordinates, so where the pointer grabbed it does
+// not matter, and the window's size) and the arg is 1. The
+// element is moved with a transform while the pointer is down (data-dragging is set) and put back at the release, so the module's next view
+// decides where it is. A press whose pointer never travels 8 px (10 for touch) from where it went down, in a straight line, is no drag: nothing is delivered and the click goes through as usual. The click that
+// follows a drag is swallowed once.
+const DRAG_START = 8, DRAG_START_TOUCH = 10;
+function bindDrag(el, prop, index, eventName) {
+    const down = (e) => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        const id = e.pointerId, startX = e.clientX, startY = e.clientY;
+        const limit = e.pointerType === 'touch' ? DRAG_START_TOUCH : DRAG_START;
+        let moved = false;
+        try { el.setPointerCapture(id); } catch (_) { /* a synthetic event has no pointer to capture */ }
+        const move = (m) => {
+            if (m.pointerId !== id) return;
+            const dx = m.clientX - startX, dy = m.clientY - startY;
+            if (!moved && Math.hypot(dx, dy) < limit) return;
+            moved = true;
+            el.setAttribute('data-dragging', 'true');
+            el.style.transform = `translate(${dx}px, ${dy}px)`;
+        };
+        const stop = (u) => {
+            if (u.pointerId !== id) return false;
+            el.removeEventListener('pointermove', move);
+            el.removeEventListener('pointerup', up);
+            el.removeEventListener('pointercancel', stop);
+            try { el.releasePointerCapture(id); } catch (_) { /* already released */ }
+            el.style.transform = '';
+            el.removeAttribute('data-dragging');
+            return true;
+        };
+        const up = (u) => {
+            const was = moved;
+            const r = el.getBoundingClientRect(); // where the element is now, before the transform is taken off
+            if (!stop(u) || !was) return;
+            const swallow = (c) => { c.stopImmediatePropagation(); c.preventDefault(); };
+            el.addEventListener('click', swallow, { capture: true, once: true });
+            setTimeout(() => el.removeEventListener('click', swallow, true), 60);
+            qliphothDeliver(prop, eventName, index, `${Math.round(r.left + r.width / 2)},${Math.round(r.top + r.height / 2)},${window.innerWidth},${window.innerHeight}`, 1n);
+        };
+        el.addEventListener('pointermove', move);
+        el.addEventListener('pointerup', up);
+        el.addEventListener('pointercancel', stop);
+    };
+    el.addEventListener(eventName, down);
+    (el.__sigilOn ??= {})[prop] = { listener: down, eventName, value: index, payload: 'drag', target: el };
+}
+
+export function bindQliphothEvent(el, prop, index, rule) {
+    // `q-on-<event>` binds the element. `q-on-document:<event>` binds the
+    // document while the element is on the page (a keydown for Escape, say), and
+    // `q-on-outside:<event>` the same, but only for targets outside the element
+    // and outside its controller, any element whose aria-controls names it (a
+    // pointerdown for outside-press; pressing the trigger of an open popover is
+    // not outside it, as in Radix). A scoped listener whose element has left
+    // the page removes itself and delivers nothing: no stale listener survives.
+    const spec = prop.slice('q-on-'.length);
+    const colon = spec.indexOf(':');
+    const scope = colon < 0 ? 'element' : spec.slice(0, colon);
+    const eventName = colon < 0 ? spec : spec.slice(colon + 1);
+    if (scope === 'media') return bindMedia(el, prop, index, rule, eventName);
+    if (scope !== 'element' && scope !== 'document' && scope !== 'outside') {
+        throw new Error(`sigil runtime: ${prop}: "${scope}" is not a binding scope (document, outside, media)`);
+    }
+    if (rule === 'drag' && scope === 'element') return bindDrag(el, prop, index, eventName);
+    const target = scope === 'element' ? el : el.ownerDocument;
+    const listener = (event) => {
+        if (scope !== 'element') {
+            if (!el.isConnected) {
+                target.removeEventListener(eventName, listener);
+                if (el.__sigilOn && el.__sigilOn[prop] && el.__sigilOn[prop].listener === listener) delete el.__sigilOn[prop];
+                return;
+            }
+            if (scope === 'outside' && (el.contains(event.target) || qliphothControlledBy(el, event.target))) return;
+            // A document binding with no payload (an `on_document` that wants to know only that the event happened) hears an event no element binding of the app delivered: the delivery that an element's own
+            // binding made is the app's notice already, and a second one is a second render that draws nothing new.
+            if (scope === 'document' && rule === '' && event.__sigilDelivered === true) return;
+        }
+        const payload = qliphothPayload(rule, event);
+        if (payload === null) return;
+        if (scope === 'element') event.__sigilDelivered = true;
+        qliphothDeliver(prop, eventName, index, payload.text, payload.arg);
+    };
+    target.addEventListener(eventName, listener);
+    (el.__sigilOn ??= {})[prop] = { listener, eventName, value: index, payload: rule, target };
+}
+
+// Remove the scoped listeners (document, outside, media) of `node` and every
+// element under it, at once, and return `node` (SIGIL-930). The runtime calls
+// it where a patch removes or replaces a subtree, or a mount clears its
+// container: a scoped listener lives on the document or a MediaQueryList, not
+// on the element, so it would otherwise wait for its next event to notice the
+// element had gone. An element's own listeners go with the element.
+export function unbindScoped(node) {
+    if (!node || node.nodeType !== 1) return node;
+    for (const el of [node, ...node.querySelectorAll('*')]) {
+        const on = el.__sigilOn;
+        if (!on) continue;
+        for (const prop of Object.keys(on)) {
+            const b = on[prop];
+            if (!b.target || b.target === el) continue;
+            b.target.removeEventListener(b.eventName, b.listener);
+            delete on[prop];
+        }
+    }
+    return node;
+}
+
