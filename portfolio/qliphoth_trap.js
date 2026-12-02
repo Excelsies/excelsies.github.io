@@ -73,16 +73,23 @@ function canScroll(el, dx, dy) {
     return y || x;
 }
 
+// The selectors in `data-scroll-also` that did not parse, each said once on the console.
+const badAlso = new Set();
+
 // True when an element from `target` up to the container can scroll the way (dx, dy) goes.
 function scrollsThere(t, target, dx, dy) {
     for (let n = target instanceof Element ? target : null; n && t.el.contains(n); n = n.parentElement) {
         if (canScroll(n, dx, dy)) return true;
     }
-    // The one scroller the container names as holding it (`data-scroll-also`, found by the container's `closest`), for a target inside that scroller. A selector that does not parse names nothing, and
-    // the event is judged as without the attribute.
+    // The one scroller the container names as holding it (`data-scroll-also`, found by the container's `closest`), for a target inside that scroller. A selector that does not parse names nothing:
+    // the event is judged as without the attribute, and the console says so once.
     const also = t.el.getAttribute('data-scroll-also');
     let holder = null;
-    try { holder = also ? t.el.closest(also) : null; } catch (error) { holder = null; }
+    try {
+        holder = also ? t.el.closest(also) : null;
+    } catch (error) {
+        if (!badAlso.has(also)) { badAlso.add(also); console.warn(`sigil runtime: data-scroll-also="${also}" is not a selector: it names nothing, and the lock holds`); }
+    }
     return !!holder && target instanceof Element && holder.contains(target) && canScroll(holder, dx, dy);
 }
 

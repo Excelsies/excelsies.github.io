@@ -35,6 +35,22 @@ const inScroller = (t) => !!t && !!t.closest && !!t.closest('[data-key-scroll]')
 // so typing costs the app nothing; the app reads the field when it changes.
 const keepsKeys = (t) => !!t && !!t.closest && !!t.closest('[data-key-field]');
 
+// A list that owns its keys: marked `data-key-list="<keys>"` (key names, space-separated), on the element whose own key binding moves through the list. For a key that went down in it:
+// a key it owns is delivered by the element bindings only (a document key binding does not deliver it again), and not at all while the list names it in `data-key-still` (a key that would move
+// nothing now: the first item's ArrowUp, the last item's End; its browser action is still canceled, so the page does not scroll); Escape is delivered by the document bindings only (the page's
+// Escape closes what the list is in); any other key by none. A list carries the mark; nothing changes for an element without it.
+function keyedOut(event, scope) {
+    const list = event.target && event.target.closest ? event.target.closest('[data-key-list]') : null;
+    if (!list) return false;
+    if (event.key === 'Escape') return scope !== 'document';
+    if (!list.getAttribute('data-key-list').split(/\s+/).includes(event.key)) return true;
+    if ((list.getAttribute('data-key-still') || '').split(/\s+/).includes(event.key)) {
+        if (NAVIGATION_KEYS.has(event.key)) event.preventDefault();
+        return true;
+    }
+    return scope === 'document';
+}
+
 // Returns what to deliver, or null for an event the binding does not take (no delivery at all).
 function qliphothPayload(rule, event) {
     const t = event && event.target;
@@ -202,6 +218,7 @@ export function bindQliphothEvent(el, prop, index, rule) {
             // binding made is the app's notice already, and a second one is a second render that draws nothing new.
             if (scope === 'document' && rule === '' && event.__sigilDelivered === true) return;
         }
+        if (eventName === 'keydown' && (rule === 'key' || rule === 'keynav') && keyedOut(event, scope)) return;
         const payload = qliphothPayload(rule, event);
         if (payload === null) return;
         if (scope === 'element') event.__sigilDelivered = true;
