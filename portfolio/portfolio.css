@@ -377,20 +377,60 @@
     }
   }
   .ask-fab[data-edge="right"] {
-    right: var(--margin);
+    right: calc((100% - min(var(--panel-max), 100% - 32px)) / 2 + var(--margin));
     top: calc(var(--margin) + (100dvh - 54px - 2 * var(--margin)) * var(--along));
   }
   .ask-fab[data-edge="left"] {
-    left: var(--margin);
+    left: calc((100% - min(var(--panel-max), 100% - 32px)) / 2 + var(--margin));
     top: calc(var(--margin) + (100dvh - 54px - 2 * var(--margin)) * var(--along));
   }
   .ask-fab[data-edge="top"] {
     top: var(--margin);
-    left: calc(var(--margin) + (100vw - 54px - 2 * var(--margin)) * var(--along));
+    left: calc((100% - min(var(--panel-max), 100% - 32px)) / 2 + var(--margin) + (min(var(--panel-max), 100% - 32px) - 54px - 2 * var(--margin)) * var(--along));
   }
   .ask-fab[data-edge="bottom"] {
     bottom: var(--margin);
-    left: calc(var(--margin) + (100vw - 54px - 2 * var(--margin)) * var(--along));
+    left: calc((100% - min(var(--panel-max), 100% - 32px)) / 2 + var(--margin) + (min(var(--panel-max), 100% - 32px) - 54px - 2 * var(--margin)) * var(--along));
+  }
+  @media (min-width: 721px) and (min-height: 701px) {
+    .ask-fab[data-edge="right"] {
+      right: calc((100% - min(var(--panel-max), 100% - 32px)) / 2 + var(--margin));
+      top: calc(var(--pad-top) + var(--margin) + (100dvh - var(--pad-top) - var(--pad-bottom) - 54px - 2 * var(--margin)) * var(--along));
+    }
+  }
+  @media (min-width: 721px) and (min-height: 701px) {
+    .ask-fab[data-edge="left"] {
+      left: calc((100% - min(var(--panel-max), 100% - 32px)) / 2 + var(--margin));
+      top: calc(var(--pad-top) + var(--margin) + (100dvh - var(--pad-top) - var(--pad-bottom) - 54px - 2 * var(--margin)) * var(--along));
+    }
+  }
+  @media (min-width: 721px) and (min-height: 701px) {
+    .ask-fab[data-edge="top"] {
+      top: calc(var(--pad-top) + var(--margin));
+      left: calc((100% - min(var(--panel-max), 100% - 32px)) / 2 + var(--margin) + (min(var(--panel-max), 100% - 32px) - 54px - 2 * var(--margin)) * var(--along));
+    }
+  }
+  @media (min-width: 721px) and (min-height: 701px) {
+    .ask-fab[data-edge="bottom"] {
+      bottom: calc(var(--pad-bottom) + var(--margin));
+      left: calc((100% - min(var(--panel-max), 100% - 32px)) / 2 + var(--margin) + (min(var(--panel-max), 100% - 32px) - 54px - 2 * var(--margin)) * var(--along));
+    }
+  }
+  .ask-fab[data-edge="right"][data-home="flow"] {
+    right: calc((100% - min(var(--panel-max), 100% - 32px)) / 2 + var(--margin));
+    top: calc(var(--margin) + (100dvh - 54px - 2 * var(--margin)) * var(--along));
+  }
+  .ask-fab[data-edge="left"][data-home="flow"] {
+    left: calc((100% - min(var(--panel-max), 100% - 32px)) / 2 + var(--margin));
+    top: calc(var(--margin) + (100dvh - 54px - 2 * var(--margin)) * var(--along));
+  }
+  .ask-fab[data-edge="top"][data-home="flow"] {
+    top: var(--margin);
+    left: calc((100% - min(var(--panel-max), 100% - 32px)) / 2 + var(--margin) + (min(var(--panel-max), 100% - 32px) - 54px - 2 * var(--margin)) * var(--along));
+  }
+  .ask-fab[data-edge="bottom"][data-home="flow"] {
+    bottom: var(--margin);
+    left: calc((100% - min(var(--panel-max), 100% - 32px)) / 2 + var(--margin) + (min(var(--panel-max), 100% - 32px) - 54px - 2 * var(--margin)) * var(--along));
   }
   @media (max-width: 720px), (max-height: 700px) {
     .ask-fab[data-edge="home"] {
@@ -546,24 +586,76 @@
     animation: rise .2s ease both;
   }
   .ask-panel[data-edge="right"] {
-    right: calc(var(--margin) + 54px + 8px);
+    right: calc((100% - min(var(--panel-max), 100% - 32px)) / 2 + calc(var(--margin) + 54px + 8px));
     top: calc(var(--margin) + (100dvh - 54px - 2 * var(--margin)) * var(--along) + 54px * var(--along));
     translate: 0 calc(-100% * var(--along));
   }
   .ask-panel[data-edge="left"] {
-    left: calc(var(--margin) + 54px + 8px);
+    left: calc((100% - min(var(--panel-max), 100% - 32px)) / 2 + calc(var(--margin) + 54px + 8px));
     top: calc(var(--margin) + (100dvh - 54px - 2 * var(--margin)) * var(--along) + 54px * var(--along));
     translate: 0 calc(-100% * var(--along));
   }
   .ask-panel[data-edge="top"] {
     top: calc(var(--margin) + 54px + 8px);
-    left: calc(var(--margin) + (100vw - 54px - 2 * var(--margin)) * var(--along) + 54px * var(--along));
+    left: calc((100% - min(var(--panel-max), 100% - 32px)) / 2 + var(--margin) + (min(var(--panel-max), 100% - 32px) - 54px - 2 * var(--margin)) * var(--along) + 54px * var(--along));
     translate: calc(-100% * var(--along)) 0;
     max-height: calc(100dvh - 64px - 8px - 12px);
   }
   .ask-panel[data-edge="bottom"] {
     bottom: calc(var(--margin) + 54px + 8px);
-    left: calc(var(--margin) + (100vw - 54px - 2 * var(--margin)) * var(--along) + 54px * var(--along));
+    left: calc((100% - min(var(--panel-max), 100% - 32px)) / 2 + var(--margin) + (min(var(--panel-max), 100% - 32px) - 54px - 2 * var(--margin)) * var(--along) + 54px * var(--along));
+    translate: calc(-100% * var(--along)) 0;
+    max-height: calc(100dvh - 64px - 8px - 12px);
+  }
+  @media (min-width: 721px) and (min-height: 701px) {
+    .ask-panel[data-edge="right"] {
+      right: calc((100% - min(var(--panel-max), 100% - 32px)) / 2 + calc(var(--margin) + 54px + 8px));
+      top: calc(var(--pad-top) + var(--margin) + (100dvh - var(--pad-top) - var(--pad-bottom) - 54px - 2 * var(--margin)) * var(--along) + 54px * var(--along));
+      translate: 0 calc(-100% * var(--along));
+    }
+  }
+  @media (min-width: 721px) and (min-height: 701px) {
+    .ask-panel[data-edge="left"] {
+      left: calc((100% - min(var(--panel-max), 100% - 32px)) / 2 + calc(var(--margin) + 54px + 8px));
+      top: calc(var(--pad-top) + var(--margin) + (100dvh - var(--pad-top) - var(--pad-bottom) - 54px - 2 * var(--margin)) * var(--along) + 54px * var(--along));
+      translate: 0 calc(-100% * var(--along));
+    }
+  }
+  @media (min-width: 721px) and (min-height: 701px) {
+    .ask-panel[data-edge="top"] {
+      top: calc(var(--pad-top) + calc(var(--margin) + 54px + 8px));
+      left: calc((100% - min(var(--panel-max), 100% - 32px)) / 2 + var(--margin) + (min(var(--panel-max), 100% - 32px) - 54px - 2 * var(--margin)) * var(--along) + 54px * var(--along));
+      translate: calc(-100% * var(--along)) 0;
+      max-height: calc(100dvh - var(--pad-top) - 64px - 8px - 12px);
+    }
+  }
+  @media (min-width: 721px) and (min-height: 701px) {
+    .ask-panel[data-edge="bottom"] {
+      bottom: calc(var(--pad-bottom) + calc(var(--margin) + 54px + 8px));
+      left: calc((100% - min(var(--panel-max), 100% - 32px)) / 2 + var(--margin) + (min(var(--panel-max), 100% - 32px) - 54px - 2 * var(--margin)) * var(--along) + 54px * var(--along));
+      translate: calc(-100% * var(--along)) 0;
+      max-height: calc(100dvh - var(--pad-bottom) - 64px - 8px - 12px);
+    }
+  }
+  .ask-panel[data-edge="right"][data-home="flow"] {
+    right: calc((100% - min(var(--panel-max), 100% - 32px)) / 2 + calc(var(--margin) + 54px + 8px));
+    top: calc(var(--margin) + (100dvh - 54px - 2 * var(--margin)) * var(--along) + 54px * var(--along));
+    translate: 0 calc(-100% * var(--along));
+  }
+  .ask-panel[data-edge="left"][data-home="flow"] {
+    left: calc((100% - min(var(--panel-max), 100% - 32px)) / 2 + calc(var(--margin) + 54px + 8px));
+    top: calc(var(--margin) + (100dvh - 54px - 2 * var(--margin)) * var(--along) + 54px * var(--along));
+    translate: 0 calc(-100% * var(--along));
+  }
+  .ask-panel[data-edge="top"][data-home="flow"] {
+    top: calc(var(--margin) + 54px + 8px);
+    left: calc((100% - min(var(--panel-max), 100% - 32px)) / 2 + var(--margin) + (min(var(--panel-max), 100% - 32px) - 54px - 2 * var(--margin)) * var(--along) + 54px * var(--along));
+    translate: calc(-100% * var(--along)) 0;
+    max-height: calc(100dvh - 64px - 8px - 12px);
+  }
+  .ask-panel[data-edge="bottom"][data-home="flow"] {
+    bottom: calc(var(--margin) + 54px + 8px);
+    left: calc((100% - min(var(--panel-max), 100% - 32px)) / 2 + var(--margin) + (min(var(--panel-max), 100% - 32px) - 54px - 2 * var(--margin)) * var(--along) + 54px * var(--along));
     translate: calc(-100% * var(--along)) 0;
     max-height: calc(100dvh - 64px - 8px - 12px);
   }
