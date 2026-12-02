@@ -1012,12 +1012,13 @@
   }
   .chd-knob {
     position: absolute;
-    top: 6px;
-    left: calc(var(--at) - 10px);
-    width: 20px;
-    height: 20px;
-    border-radius: 50%;
-    background: #ffffff;
+    top: 7px;
+    left: calc((100% - 4px) * var(--at-n) / 1000 - 7px);
+    width: 18px;
+    height: 18px;
+    border-radius: 50% 50% 0 50%;
+    transform: rotate(45deg);
+    background: var(--adw-slider);
     box-shadow: 0 1px 3px rgba(0, 0, 0, .3);
   }
   .chd-linked {
@@ -1092,10 +1093,23 @@
     position: relative;
     flex: 1;
     height: 32px;
+    margin: 0 4px 0 3px;
     background-image: linear-gradient(var(--adw-accent-bg), var(--adw-accent-bg)), linear-gradient(rgba(128, 128, 128, .3), rgba(128, 128, 128, .3));
-    background-size: var(--at) 4px, 100% 4px;
+    background-size: calc(2px + (100% - 4px) * var(--at-n) / 1000) 4px, 100% 4px;
     background-position: 0 50%, 0 50%;
     background-repeat: no-repeat;
+  }
+  .chd-ticks {
+    position: absolute;
+    left: 2px;
+    right: 1px;
+    bottom: 1px;
+    height: 6px;
+    opacity: .55;
+    background-image: linear-gradient(currentColor, currentColor), linear-gradient(currentColor, currentColor), linear-gradient(currentColor, currentColor), linear-gradient(currentColor, currentColor), linear-gradient(currentColor, currentColor), linear-gradient(currentColor, currentColor), linear-gradient(currentColor, currentColor), linear-gradient(currentColor, currentColor), linear-gradient(currentColor, currentColor), linear-gradient(currentColor, currentColor), linear-gradient(currentColor, currentColor), linear-gradient(currentColor, currentColor), linear-gradient(currentColor, currentColor), linear-gradient(currentColor, currentColor);
+    background-size: 1px 6px;
+    background-repeat: no-repeat;
+    background-position: 0% 0, 3.03% 0, 4.55% 0, 6.06% 0, 7.58% 0, 9.09% 0, 10.61% 0, 12.12% 0, 15.15% 0, 21.21% 0, 27.27% 0, 45.45% 0, 63.64% 0, 100% 0;
   }
   .chd-value {
     background: rgba(128, 128, 128, .2);
@@ -1382,11 +1396,21 @@
     --scroll-indicator-inset: 9px;
     --scroll-indicator-min: 40px;
   }
+  .chp-mine {
+    position: relative;
+    display: grid;
+  }
   .chp-name {
     font-weight: 700;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+  .chp-rule {
+    margin: 18px 0 13px;
+    border: none;
+    border-top: 1px solid rgba(128, 128, 128, .3);
+    border-top: 1px solid color-mix(in srgb, var(--adw-window-fg) 15%, transparent);
   }
   .chp-scroll {
     flex: 1;
@@ -1474,6 +1498,29 @@
     box-shadow: 0 1px 3px 1px rgba(0, 0, 6, .07), 0 2px 6px 2px rgba(0, 0, 6, .03);
   }
   .chp-toggle:focus-visible {
+    outline: 2px solid var(--jade);
+    outline-offset: 2px;
+  }
+  .chp-trash {
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+    position: absolute;
+    top: 7px;
+    right: 7px;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, .75);
+    color: #ffffff;
+  }
+  .chp-trash:focus-visible {
     outline: 2px solid var(--jade);
     outline-offset: 2px;
   }
@@ -1661,6 +1708,8 @@
     --adw-destructive-bg: #c01c28;
     --adw-destructive-fg: #ffffff;
     --adw-destructive: #ff938c;
+    --adw-warning: #ffc252;
+    --adw-slider: #d2d2d2;
     position: relative;
     flex: none;
     margin: auto;
@@ -1711,6 +1760,8 @@
       --adw-destructive-bg: #e01b24;
       --adw-destructive-fg: #ffffff;
       --adw-destructive: #c30000;
+      --adw-warning: #905400;
+      --adw-slider: #ffffff;
       color-scheme: light;
     }
   }
@@ -1737,6 +1788,12 @@
   }
   .chw-alert[data-stacked="true"] {
     width: 300px;
+  }
+  .chw-alert[data-over="editor"] {
+    z-index: 6;
+    width: max-content;
+    min-width: 300px;
+    max-width: min(372px, calc(100% - 24px));
   }
   .chw-alert-body {
     margin: 0;
@@ -1834,6 +1891,11 @@
     background: transparent;
     padding: 5px 9px;
   }
+  .chw-btn[data-kind="destructive"] {
+    color: var(--adw-destructive);
+    background: rgba(255, 100, 100, .15);
+    background: color-mix(in srgb, currentColor 15%, transparent);
+  }
   .chw-btn[aria-disabled="true"] {
     opacity: .5;
     cursor: default;
@@ -1881,6 +1943,9 @@
     inset: 0;
     z-index: 3;
     background: rgba(0, 0, 6, .5);
+  }
+  .chw-dim[data-over="editor"] {
+    z-index: 5;
   }
   .chw-group {
     display: flex;
@@ -1989,6 +2054,12 @@
     box-shadow: 0 2px 8px 2px rgba(0, 0, 6, .07), 0 3px 20px 10px rgba(0, 0, 6, .05), 0 6px 32px 16px rgba(0, 0, 6, .02), 0 0 0 1px rgba(0, 0, 6, .05);
     outline: 1px solid rgba(255, 255, 255, .07);
     outline-offset: -1px;
+  }
+  .chw-sheet[data-size="editor"] {
+    width: min(520px, calc(100% - 24px));
+    height: min(680px, calc(100% - 24px));
+    background: var(--adw-window-bg);
+    color: var(--adw-window-fg);
   }
   .chw-sheet[data-size="apps"] {
     width: min(420px, calc(100% - 24px));
@@ -2139,6 +2210,141 @@
   }
   .chw-toast-text[data-plain="true"] {
     margin: 0;
+  }
+  .chx-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: none;
+    box-sizing: border-box;
+    padding: 24px 23px 23px;
+    display: flex;
+    flex-direction: column;
+    gap: 30px;
+  }
+  .chx-cell {
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+    width: 48px;
+    height: 33px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .chx-cell[data-end="top"] {
+    border-radius: 8px 8px 0 0;
+  }
+  .chx-cell[data-end="bottom"] {
+    border-radius: 0 0 8px 8px;
+  }
+  .chx-cell[data-end="both"] {
+    border-radius: 8px;
+    height: 34px;
+  }
+  .chx-cell[aria-disabled="true"] {
+    background: rgba(128, 128, 128, .2);
+    background: color-mix(in srgb, currentColor 10%, transparent);
+  }
+  .chx-cell:focus-visible {
+    outline: 2px solid var(--jade);
+    outline-offset: 2px;
+  }
+  .chx-color {
+    position: absolute;
+    left: 50%;
+    top: clamp(0px, calc(100% - 308px), 151px);
+    transform: translateX(-50%);
+    z-index: 6;
+    box-sizing: border-box;
+    width: 484px;
+    height: 308px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: 12px;
+    background: var(--adw-window-bg);
+    color: var(--adw-window-fg);
+    box-shadow: 0 2px 8px 2px rgba(0, 0, 6, .07), 0 3px 20px 10px rgba(0, 0, 6, .05), 0 6px 32px 16px rgba(0, 0, 6, .02), 0 0 0 1px rgba(0, 0, 6, .05);
+    outline: 1px solid rgba(255, 255, 255, .07);
+    outline-offset: -1px;
+  }
+  .chx-color-body {
+    flex: 1;
+    padding: 8px 10px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .chx-color-btn {
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+    flex: none;
+    box-sizing: border-box;
+    width: 44px;
+    height: 34px;
+    padding: 4px;
+    border-radius: 8px;
+    background: rgba(128, 128, 128, .2);
+    background: color-mix(in srgb, currentColor 10%, transparent);
+  }
+  .chx-color-btn:focus-visible {
+    outline: 2px solid var(--jade);
+    outline-offset: 2px;
+  }
+  .chx-custom {
+    display: flex;
+    gap: 4px;
+  }
+  .chx-entry {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    border: none;
+    padding: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    outline: none;
+  }
+  .chx-entry:focus-visible {
+    outline: 2px solid var(--jade);
+    outline-offset: 2px;
+  }
+  .chx-grid {
+    display: grid;
+    grid-template-columns: repeat(9, 48px);
+    column-gap: 4px;
+    row-gap: 1px;
+    margin-bottom: -4px;
+  }
+  .chx-head {
+    flex: none;
+    height: 46px;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 6px;
+  }
+  .chx-head[data-backdrop="true"] {
+    opacity: .5;
+  }
+  .chx-swatch {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 4px;
+  }
+  .chx-warn {
+    color: var(--adw-warning);
   }
   .crumb-here {
     color: var(--ink);
