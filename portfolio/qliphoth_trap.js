@@ -78,7 +78,10 @@ function scrollsThere(t, target, dx, dy) {
     for (let n = target instanceof Element ? target : null; n && t.el.contains(n); n = n.parentElement) {
         if (canScroll(n, dx, dy)) return true;
     }
-    return false;
+    // The one scroller the container names as holding it (`data-scroll-also`, found by the container's `closest`), for a target inside that scroller.
+    const also = t.el.getAttribute('data-scroll-also');
+    const holder = also ? t.el.closest(also) : null;
+    return !!holder && target instanceof Element && holder.contains(target) && canScroll(holder, dx, dy);
 }
 
 // The way a wheel event scrolls, as the browser reports it: with Shift held and nothing on the X axis the browser scrolls sideways by the notch it reports on Y (Firefox); an event that
