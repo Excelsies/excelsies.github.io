@@ -1135,6 +1135,9 @@
     display: flex;
     flex-direction: column;
     min-height: 0;
+    position: relative;
+    --scroll-indicator-inset: 9px;
+    --scroll-indicator-min: 40px;
   }
   .chp-name {
     font-weight: 700;
@@ -1178,6 +1181,24 @@
     border-radius: 9px;
     background: rgba(128, 128, 128, .2);
     background: color-mix(in srgb, currentColor 10%, transparent);
+  }
+  .chp-thumb {
+    position: absolute;
+    right: 4px;
+    width: 3px;
+    top: var(--scroll-indicator-top, 0px);
+    height: var(--scroll-indicator-size, 0px);
+    border-radius: 99px;
+    background: rgba(128, 128, 128, .3);
+    background: color-mix(in srgb, currentColor 20%, transparent);
+    opacity: var(--scroll-indicator-shown, 0);
+    transition: opacity .2s linear;
+    pointer-events: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .chp-thumb {
+      transition: none;
+    }
   }
   .chp-title {
     margin: 0;
@@ -1632,11 +1653,7 @@
     width: 16px;
     height: 16px;
     flex: none;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.6;
-    stroke-linecap: round;
-    stroke-linejoin: round;
+    fill: currentColor;
   }
   .chw-page {
     flex: 1;

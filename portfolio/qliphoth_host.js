@@ -14,6 +14,7 @@ export function qliphothSetExports(exports) {
     wasmExports = exports;
     if (typeof document !== 'undefined' && !focusRevealInstalled) {
         document.addEventListener('focusin', revealSideways);
+        document.addEventListener('scroll', showScrolling, true);
         focusRevealInstalled = true;
     }
     // Back and forward reach the app only if it can hear them: one popstate
@@ -26,6 +27,29 @@ export function qliphothSetExports(exports) {
 }
 
 let popstateInstalled = false;
+
+// A scroller marked `data-scroll-indicator` shows its scrolling the way an overlay scroll indicator does: its parent gets the thumb's place and length as custom properties, and
+// `--scroll-indicator-shown` is 1 while it scrolls and for a second after. The page draws the thumb from them; nothing is delivered to the app.
+const scrollIndicatorTimers = new WeakMap();
+
+function showScrolling(event) {
+    const box = event.target;
+    if (!(box instanceof Element) || !box.hasAttribute('data-scroll-indicator') || !box.parentElement) return;
+    const holder = box.parentElement;
+    const css = getComputedStyle(holder);
+    const inset = parseFloat(css.getPropertyValue('--scroll-indicator-inset')) || 0;
+    const least = parseFloat(css.getPropertyValue('--scroll-indicator-min')) || 0;
+    const track = box.clientHeight - 2 * inset;
+    const range = box.scrollHeight - box.clientHeight;
+    if (track <= 0 || range <= 0) return;
+    const size = Math.min(track, Math.max(least, track * box.clientHeight / box.scrollHeight));
+    const top = box.offsetTop + inset + (track - size) * Math.min(1, Math.max(0, box.scrollTop / range));
+    holder.style.setProperty('--scroll-indicator-top', `${top}px`);
+    holder.style.setProperty('--scroll-indicator-size', `${size}px`);
+    holder.style.setProperty('--scroll-indicator-shown', '1');
+    clearTimeout(scrollIndicatorTimers.get(holder));
+    scrollIndicatorTimers.set(holder, setTimeout(() => holder.style.setProperty('--scroll-indicator-shown', '0'), 1000));
+}
 
 // A box that scrolls sideways shows what takes focus in it. Firefox leaves a focused element where it is when any part of it shows, and moves a box only when the element is wholly out of it: a field
 // that is half in the box stayed half in it when Tab reached it (Chrome scrolls until all of it shows). The box is scrolled the least that shows the element, and an element wider than the box has
