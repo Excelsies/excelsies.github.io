@@ -38,10 +38,14 @@ function revealSideways(event) {
     for (let box = el.parentElement; box; box = box.parentElement) {
         const overflow = getComputedStyle(box).overflowX;
         if ((overflow === 'auto' || overflow === 'scroll') && box.scrollWidth > box.clientWidth) {
-            const edge = box.getBoundingClientRect().left + box.clientLeft;
+            // Rectangles are in viewport pixels and the box's own lengths (clientWidth, scrollLeft) in its own: under CSS `zoom` (or a transform) they differ by the box's real factor, drawn width over layout width.
+            const b = box.getBoundingClientRect();
+            const k = b.width / box.offsetWidth;
+            const edge = b.left + box.clientLeft * k;
+            const room = box.clientWidth * k;
             const r = el.getBoundingClientRect();
-            if (r.left < edge || r.right > edge + box.clientWidth) {
-                box.scrollLeft += r.left < edge || r.width > box.clientWidth ? r.left - edge : r.right - edge - box.clientWidth;
+            if (r.left < edge || r.right > edge + room) {
+                box.scrollLeft += (r.left < edge || r.width > room ? r.left - edge : r.right - edge - room) / k;
             }
             return;
         }

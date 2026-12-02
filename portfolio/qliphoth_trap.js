@@ -62,9 +62,10 @@ function onFocusin(ev) {
     (tabbables(t.el)[0] || t.el).focus();
 }
 
-// A trapped container marked `data-scroll-lock` keeps the wheel from the page behind it. `overscroll-behavior: contain` is not enough: a box with nothing to scroll does not hold the wheel in
-// Firefox, nor does one at its end, and the veil is not a scroller at all. So a wheel scroll is let through only when an element between the pointer and the container can scroll that way
-// (it then scrolls, and no further); anything else is canceled, so the page never moves. A scroll with Ctrl held is the browser's zoom, and is left alone.
+// A trapped container marked `data-scroll-lock` keeps the wheel and the scrolling keys from the page behind it. `overscroll-behavior: contain` is not enough: a box with nothing to scroll does not hold the
+// wheel in Firefox, nor does one at its end, and the veil is not a scroller at all; a key scrolls the page when the focus is on a button. So a scroll is let through only when an element between the
+// pointer (or the focused element) and the container can scroll that way (it then scrolls, and no further); anything else is canceled, so the page never moves. A scroll with Ctrl held is the browser's
+// zoom, and is left alone. The listeners exist only while a trap with the attribute does (`syncLock`).
 function canScroll(el, dx, dy) {
     const s = el.ownerDocument.defaultView.getComputedStyle(el);
     const y = /auto|scroll/.test(s.overflowY) && el.scrollHeight > el.clientHeight && ((dy > 0 && el.scrollTop + el.clientHeight < el.scrollHeight - 0.5) || (dy < 0 && el.scrollTop > 0.5));
@@ -72,13 +73,45 @@ function canScroll(el, dx, dy) {
     return y || x;
 }
 
+// True when an element from `target` up to the container can scroll the way (dx, dy) goes.
+function scrollsThere(t, target, dx, dy) {
+    for (let n = target instanceof Element ? target : null; n && t.el.contains(n); n = n.parentElement) {
+        if (canScroll(n, dx, dy)) return true;
+    }
+    return false;
+}
+
+// The way a wheel event scrolls, as the browser reports it: with Shift held and nothing on the X axis the browser scrolls sideways by the notch it reports on Y (Firefox); an event that
+// already carries X is used as it is.
 function onWheel(ev) {
     const t = newest();
     if (!t || !t.el.hasAttribute('data-scroll-lock') || ev.ctrlKey) return;
-    for (let n = ev.target instanceof Element ? ev.target : null; n && t.el.contains(n); n = n.parentElement) {
-        if (canScroll(n, ev.deltaX, ev.deltaY)) return;
-    }
-    ev.preventDefault();
+    const sideways = ev.shiftKey && ev.deltaX === 0;
+    if (!scrollsThere(t, ev.target, sideways ? ev.deltaY : ev.deltaX, sideways ? 0 : ev.deltaY)) ev.preventDefault();
+}
+
+// The keys that scroll a page, as the way they go (dx, dy). Space is one only where it is not a control's own: a button, link or summary takes it as a click.
+const SCROLL_KEYS = { PageDown: [0, 1], PageUp: [0, -1], ArrowDown: [0, 1], ArrowUp: [0, -1], ArrowRight: [1, 0], ArrowLeft: [-1, 0], Home: [0, -1], End: [0, 1], ' ': [0, 1] };
+
+function onScrollKey(ev) {
+    const t = newest();
+    const way = SCROLL_KEYS[ev.key];
+    if (!t || !t.el.hasAttribute('data-scroll-lock') || !way || ev.ctrlKey || ev.altKey || ev.metaKey) return;
+    const target = ev.target instanceof Element ? ev.target : null;
+    if (target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) || (ev.key === ' ' && target.closest('button, a[href], summary, [role=button]')))) return;
+    const sign = ev.key === ' ' && ev.shiftKey ? -1 : 1;
+    if (!scrollsThere(t, target, way[0] * sign, way[1] * sign)) ev.preventDefault();
+}
+
+// The wheel and key listeners are on the document only while a trap with the attribute is on the stack.
+let locked = false;
+function syncLock() {
+    const want = traps.some((t) => t.el.hasAttribute('data-scroll-lock'));
+    if (want === locked) return;
+    locked = want;
+    const act = want ? 'addEventListener' : 'removeEventListener';
+    doc[act]('wheel', onWheel, { capture: true, passive: false });
+    doc[act]('keydown', onScrollKey, true);
 }
 
 // Restore for an ended trap (§3 C2): the element recorded when it began, if
@@ -98,6 +131,7 @@ function onMutation() {
         if (traps[i].el.isConnected) continue;
         restoreFrom(traps.splice(i, 1)[0]);
     }
+    syncLock();
 }
 
 function install(d) {
@@ -105,7 +139,6 @@ function install(d) {
     doc = d;
     d.addEventListener('keydown', onKeydown, true);
     d.addEventListener('focusin', onFocusin, true);
-    d.addEventListener('wheel', onWheel, { capture: true, passive: false });
     new d.defaultView.MutationObserver(onMutation).observe(d, { childList: true, subtree: true });
 }
 
@@ -115,6 +148,7 @@ export function qliphothTrapFocus(text, el) {
     install(el.ownerDocument);
     const active = el.ownerDocument.activeElement;
     traps.push({ text, el, restoreTo: active && active !== el.ownerDocument.body ? active : null });
+    syncLock();
 }
 
 // qliphoth_release_focus: end the newest trap on `text`. With restore, focus
@@ -125,5 +159,6 @@ export function qliphothReleaseFocus(text, restore) {
     while (i >= 0 && traps[i].text !== text) i--;
     if (i < 0) throw new Error(`sigil runtime: qliphoth_release_focus: ${text} has no trap (never trapped, released, or ended when it left the page)`);
     const [t] = traps.splice(i, 1);
+    syncLock();
     if (restore) queueMicrotask(() => restoreFrom(t));
 }

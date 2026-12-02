@@ -124,6 +124,7 @@
     gap: 0.4rem;
     min-width: 0;
     padding: clamp(1.4rem, 2vw, 2.4rem);
+    background: var(--raised);
     background: linear-gradient(160deg, color-mix(in srgb, var(--jewel) 14%, var(--raised)), var(--raised) 70%);
     animation: rise .5s ease both;
     animation-delay: calc(var(--i, 0) * 70ms);
@@ -183,6 +184,7 @@
     grid-column: 1 / -1;
     border-color: var(--garnet);
     border-left-width: 0.8rem;
+    background: var(--raised);
     background: color-mix(in srgb, var(--garnet) 12%, var(--raised));
   }
   .ag-entry-head {
@@ -650,6 +652,7 @@
     position: fixed;
     inset: 0;
     z-index: 40;
+    background: rgba(0, 0, 0, .35);
     background: color-mix(in srgb, var(--ground) 35%, transparent);
   }
   .ask-scroll {
@@ -722,6 +725,7 @@
     padding: 0.3rem clamp(1.2rem, 2.2vw, 2.4rem);
     border-bottom: 1px solid var(--line);
     border-radius: calc(1.4rem - 1px) calc(1.4rem - 1px) 0 0;
+    background: var(--surface);
     background: color-mix(in srgb, var(--gold) 8%, var(--surface));
     color: var(--ink);
     font-size: 1.2rem;
@@ -833,6 +837,7 @@
     padding: 3px 10px;
     border-radius: 7px;
     font-weight: 700;
+    background: rgba(127, 127, 127, .18);
     background: color-mix(in srgb, var(--ch-on-surface) 12%, transparent);
     color: var(--ch-on-surface);
   }
@@ -865,6 +870,7 @@
   .ch-adw-entry {
     padding: 5px 8px;
     border-radius: 7px;
+    background: rgba(127, 127, 127, .16);
     background: color-mix(in srgb, var(--ch-on-surface) 10%, transparent);
     color: var(--ch-on-surface-variant);
   }
@@ -904,6 +910,7 @@
     padding: 5px 8px;
   }
   .ch-adw-row[data-after="true"] {
+    border-top: 1px solid var(--ch-outline-variant);
     border-top: 1px solid color-mix(in srgb, var(--ch-outline-variant) 60%, transparent);
   }
   .ch-adw-side {
@@ -968,6 +975,7 @@
     border-radius: 10px;
     overflow: hidden;
     border: 1px solid var(--ch-outline-variant);
+    background: var(--ch-panel-bg);
     background: color-mix(in srgb, var(--ch-panel-bg) 78%, var(--ch-primary));
     font-family: "Ubuntu Sans", "Noto Sans", system-ui, sans-serif;
     font-size: 11px;
@@ -1426,6 +1434,7 @@
   }
   @media (prefers-color-scheme: light) {
     .kind {
+      color: var(--ink);
       color: color-mix(in srgb, var(--jewel) 78%, var(--ink));
     }
   }
@@ -1939,6 +1948,7 @@
     border: 1px solid var(--line);
     border-top: 3px solid var(--jewel);
     border-radius: 1.4rem;
+    background: var(--raised);
     background: linear-gradient(170deg, color-mix(in srgb, var(--jewel) 9%, var(--raised)), var(--raised) 55%);
   }
   .preview:focus-visible {
@@ -2093,6 +2103,7 @@
     flex-direction: column;
     gap: clamp(1.2rem, 1.8vw, 1.8rem);
     overflow: hidden;
+    background: var(--surface);
     background: radial-gradient(110% 90% at 88% 0%, color-mix(in srgb, var(--amethyst) 15%, transparent), transparent 62%), radial-gradient(80% 80% at 0% 100%, color-mix(in srgb, var(--gold) 9%, transparent), transparent 58%), var(--surface);
   }
   @media (max-width: 720px), (max-height: 700px) {
@@ -2535,6 +2546,7 @@
     position: fixed;
     inset: 0;
     z-index: 70;
+    background: rgba(0, 0, 0, .6);
     background: color-mix(in srgb, #000 60%, transparent);
   }
   .sgs-status {
@@ -2712,6 +2724,7 @@
     flex-direction: column;
     gap: 0.8rem;
     align-items: start;
+    background: var(--raised);
     background: color-mix(in srgb, var(--raised) 70%, transparent);
   }
   .slot-note {
@@ -3504,6 +3517,7 @@
     inset: 0;
     z-index: 70;
     touch-action: none;
+    background: rgba(0, 0, 0, .78);
     background: color-mix(in srgb, #000 78%, transparent);
   }
   .viewer-scroll {
