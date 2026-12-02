@@ -172,11 +172,17 @@ function scrollIntoViewIfItFits(el) {
 
 // A container or region the Focus effect gave the keyboard without showing it carries `data-script-focus="true"` for as long as it keeps it. A browser decides `:focus-visible` for script focus by the last
 // input (Chromium: none yet, or the keyboard, matches), so a page that was only arrived at (by its address, a reload, a click or the app's own keys) could not keep a focus ring off a region the app focuses on
-// arrival; with the mark the app's styles can. The mark is gone once the element loses the keyboard, so a visitor who comes back to it with Tab gets no mark.
+// arrival; with the mark the app's styles can. The mark is gone once the keyboard moves to something else, so a visitor who comes back to the element with Tab gets no mark.
 function markScriptFocus(el) {
     if (document.activeElement !== el || el.hasAttribute('data-script-focus')) return;
     el.setAttribute('data-script-focus', 'true');
-    el.addEventListener('blur', () => el.removeAttribute('data-script-focus'), { once: true });
+    const onBlur = () => setTimeout(() => {
+        // The window or the tab losing focus blurs the element too, but it stays the active element (the keyboard comes back to it): that is not the visitor moving the keyboard, so the mark stays.
+        if (document.activeElement === el) return;
+        el.removeAttribute('data-script-focus');
+        el.removeEventListener('blur', onBlur);
+    }, 0);
+    el.addEventListener('blur', onBlur);
 }
 
 // qliphoth_focus(target): the actor model's Focus effect. Moves focus to ONE
@@ -194,6 +200,8 @@ function qliphothFocus(target) {
         if (isControl(el)) {
             el.focus();
             scrollIntoViewIfItFits(el);
+            // Sideways too, without waiting for `focusin`, which a browser sends only while the document has focus (patch 0014's listener does the same where it comes).
+            revealSideways({ target: el });
         } else {
             el.focus({ preventScroll: true });
             markScriptFocus(el);

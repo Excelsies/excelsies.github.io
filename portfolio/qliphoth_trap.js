@@ -64,7 +64,7 @@ function onFocusin(ev) {
 
 // A trapped container marked `data-scroll-lock` keeps the wheel and the scrolling keys from the page behind it. `overscroll-behavior: contain` is not enough: a box with nothing to scroll does not hold the
 // wheel in Firefox, nor does one at its end, and the veil is not a scroller at all; a key scrolls the page when the focus is on a button. So a scroll is let through only when an element between the
-// pointer (or the focused element) and the container can scroll that way (it then scrolls, and no further); anything else is canceled, so the page never moves. A scroll with Ctrl held is the browser's
+// pointer (or the focused element) and the container can scroll that way (it then scrolls, and no further); anything else is canceled, so the page never moves. A wheel with Ctrl held is the browser's
 // zoom, and is left alone. The listeners exist only while a trap with the attribute does (`syncLock`).
 function canScroll(el, dx, dy) {
     const s = el.ownerDocument.defaultView.getComputedStyle(el);
@@ -93,14 +93,31 @@ function onWheel(ev) {
 // The keys that scroll a page, as the way they go (dx, dy). Space is one only where it is not a control's own: a button, link or summary takes it as a click.
 const SCROLL_KEYS = { PageDown: [0, 1], PageUp: [0, -1], ArrowDown: [0, 1], ArrowUp: [0, -1], ArrowRight: [1, 0], ArrowLeft: [-1, 0], Home: [0, -1], End: [0, 1], ' ': [0, 1] };
 
+// With Ctrl held (Cmd on macOS), Home, End and the up and down arrows take the page to its start or its end, whatever scroller the keyboard is in: those chords are canceled (outside a field). Ctrl with
+// the Page keys switches the browser's tabs, and Alt chords are the browser's own: every other chord is left alone.
+const CHORD_KEYS = { ctrl: ['Home', 'End', 'ArrowUp', 'ArrowDown'], meta: ['ArrowUp', 'ArrowDown'] };
+
+// A key that is let through (one a field uses, or one a scroller inside the container takes) must not move the page behind either: Chromium scrolls the page from a field that has nowhere to go that way, and
+// from a scroller at its end. So the page is held where it is for the moments the key's scrolling takes.
+function holdPage() {
+    const x = window.scrollX, y = window.scrollY;
+    const back = () => { if (window.scrollX !== x || window.scrollY !== y) window.scrollTo(x, y); };
+    window.addEventListener('scroll', back, true);
+    setTimeout(() => window.removeEventListener('scroll', back, true), 600);
+}
+
 function onScrollKey(ev) {
     const t = newest();
     const way = SCROLL_KEYS[ev.key];
-    if (!t || !t.el.hasAttribute('data-scroll-lock') || !way || ev.ctrlKey || ev.altKey || ev.metaKey) return;
+    if (!t || !t.el.hasAttribute('data-scroll-lock') || !way || ev.altKey) return;
+    if (ev.ctrlKey && !CHORD_KEYS.ctrl.includes(ev.key)) return;
+    if (ev.metaKey && !CHORD_KEYS.meta.includes(ev.key)) return;
     const target = ev.target instanceof Element ? ev.target : null;
-    if (target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) || (ev.key === ' ' && target.closest('button, a[href], summary, [role=button]')))) return;
+    if (target && ev.key === ' ' && target.closest('button, a[href], summary, [role=button]')) return;
+    if (target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) { holdPage(); return; }
     const sign = ev.key === ' ' && ev.shiftKey ? -1 : 1;
-    if (!scrollsThere(t, target, way[0] * sign, way[1] * sign)) ev.preventDefault();
+    if (ev.ctrlKey || ev.metaKey || !scrollsThere(t, target, way[0] * sign, way[1] * sign)) ev.preventDefault();
+    else holdPage();
 }
 
 // The wheel and key listeners are on the document only while a trap with the attribute is on the stack.
