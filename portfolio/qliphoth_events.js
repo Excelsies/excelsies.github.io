@@ -36,6 +36,9 @@ function qliphothPayload(rule, event) {
     const t = event && event.target;
     if (rule === 'value') return { text: t && t.value != null ? String(t.value) : '', arg: 0n };
     if (rule === 'checked') return { text: '', arg: t && t.checked ? 1n : 0n };
+    // 'tap' (bound on click): the kind of pointer that made the click, as the event's own `pointerType` ("touch", "mouse" or "pen"), in the text; empty when the event carries none (a click a key made, or an
+    // engine whose click is not a pointer event). The arg is left to the wire's own.
+    if (rule === 'tap') return { text: event && typeof event.pointerType === 'string' ? event.pointerType : '', arg: 0n };
     // 'keyown': one of OWNED_KEYS pressed in this element (a text field the app draws a result list for): the browser's action (the caret jumping to the start on ArrowUp,
     // a form submit on Enter) is canceled and the event goes no further, so a page-wide key handler never sees it; every other key is not delivered and goes on as usual, typing
     // included. With Shift held (Shift+Arrow selects text in the field) the key is the field's too. The flags are those of 'key'.

@@ -147,6 +147,13 @@
       padding-right: 0;
     }
   }
+  .ag-doc:focus-visible {
+    outline: 2px solid var(--jade);
+    outline-offset: 2px;
+  }
+  .ag-doc:focus-visible[data-script-focus="true"] {
+    outline: none;
+  }
   .ag-entry {
     display: flex;
     flex-direction: column;
@@ -1286,6 +1293,9 @@
     outline: 2px solid var(--jade);
     outline-offset: 2px;
   }
+  .doc-main:focus-visible[data-script-focus="true"] {
+    outline: none;
+  }
   .doc-select {
     user-select: all;
     -webkit-user-select: all;
@@ -2059,6 +2069,9 @@
     color: var(--ink);
     background: linear-gradient(var(--hover), var(--hover)) padding-box, linear-gradient(45deg, var(--gold), var(--amethyst)) border-box;
   }
+  .row[data-focus-margin="true"] {
+    scroll-margin: 3.2rem 0 9rem;
+  }
   .row:focus-visible {
     outline: 2px solid var(--jade);
     outline-offset: 2px;
@@ -2348,6 +2361,7 @@
     margin: 0;
     border: 1px solid #7a7a7a;
     border-radius: 0;
+    overflow-y: auto;
   }
   .sgs-list[data-wf-part="listbox"][data-wf-plain="true"] {
     background-color: #ffffff;
@@ -2826,6 +2840,11 @@
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 14.4rem), 1fr));
     gap: 0.8rem;
     margin: 2px 0 0;
+  }
+  @media (max-width: 720px) {
+    .stats {
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+    }
   }
   .status-attract {
     color: var(--gold);
@@ -3410,7 +3429,12 @@
     text-transform: uppercase;
     text-align: center;
     line-height: 1.15;
-    overflow-wrap: anywhere;
+    overflow-wrap: normal;
+  }
+  @media (max-width: 900px) {
+    .tile-label {
+      font-size: clamp(0.9rem, calc(4.4vw - 0.42rem), 1.1rem);
+    }
   }
   .tiles {
     display: grid;
@@ -3419,7 +3443,7 @@
   }
   @media (max-width: 900px) {
     .tiles {
-      grid-template-columns: repeat(auto-fill, minmax(9.2rem, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(min(9.2rem, calc((100% - 2rem) / 3)), 1fr));
     }
   }
   @media (min-width: 1367px) and (min-height: 701px) {
@@ -3436,6 +3460,9 @@
     flex-direction: column;
     justify-content: center;
     animation: rise .24s ease both;
+  }
+  .view[data-first="true"] {
+    animation: none;
   }
   .view:focus {
     outline: none;

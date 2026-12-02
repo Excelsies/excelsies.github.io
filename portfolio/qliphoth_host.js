@@ -161,9 +161,22 @@ function scrollIntoViewIfItFits(el) {
     }
     const box = scroller ? scroller.getBoundingClientRect() : { top: 0, bottom: window.innerHeight };
     const r = el.getBoundingClientRect();
-    if (r.height <= box.bottom - box.top && (r.top < box.top || r.bottom > box.bottom)) {
+    // An element marked `data-focus-margin` is shown with its `scroll-margin` (the room the app wants around it: what follows a row, say), which the check counts too, so an element wholly in view but
+    // closer to the edge than its margin is scrolled until the margin shows.
+    const css = el.hasAttribute('data-focus-margin') ? getComputedStyle(el) : null;
+    const above = css ? parseFloat(css.scrollMarginTop) || 0 : 0, below = css ? parseFloat(css.scrollMarginBottom) || 0 : 0;
+    if (r.height + above + below <= box.bottom - box.top && (r.top - above < box.top || r.bottom + below > box.bottom)) {
         el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     }
+}
+
+// A container or region the Focus effect gave the keyboard without showing it carries `data-script-focus="true"` for as long as it keeps it. A browser decides `:focus-visible` for script focus by the last
+// input (Chromium: none yet, or the keyboard, matches), so a page that was only arrived at (by its address, a reload, a click or the app's own keys) could not keep a focus ring off a region the app focuses on
+// arrival; with the mark the app's styles can. The mark is gone once the element loses the keyboard, so a visitor who comes back to it with Tab gets no mark.
+function markScriptFocus(el) {
+    if (document.activeElement !== el || el.hasAttribute('data-script-focus')) return;
+    el.setAttribute('data-script-focus', 'true');
+    el.addEventListener('blur', () => el.removeAttribute('data-script-focus'), { once: true });
 }
 
 // qliphoth_focus(target): the actor model's Focus effect. Moves focus to ONE
@@ -183,6 +196,7 @@ function qliphothFocus(target) {
             scrollIntoViewIfItFits(el);
         } else {
             el.focus({ preventScroll: true });
+            markScriptFocus(el);
         }
     });
 }
