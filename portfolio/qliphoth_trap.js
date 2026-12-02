@@ -78,9 +78,11 @@ function scrollsThere(t, target, dx, dy) {
     for (let n = target instanceof Element ? target : null; n && t.el.contains(n); n = n.parentElement) {
         if (canScroll(n, dx, dy)) return true;
     }
-    // The one scroller the container names as holding it (`data-scroll-also`, found by the container's `closest`), for a target inside that scroller.
+    // The one scroller the container names as holding it (`data-scroll-also`, found by the container's `closest`), for a target inside that scroller. A selector that does not parse names nothing, and
+    // the event is judged as without the attribute.
     const also = t.el.getAttribute('data-scroll-also');
-    const holder = also ? t.el.closest(also) : null;
+    let holder = null;
+    try { holder = also ? t.el.closest(also) : null; } catch (error) { holder = null; }
     return !!holder && target instanceof Element && holder.contains(target) && canScroll(holder, dx, dy);
 }
 

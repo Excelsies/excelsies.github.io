@@ -870,6 +870,7 @@
     border: 0;
     padding: 0;
     cursor: pointer;
+    cursor: default;
     display: flex;
     align-items: center;
     gap: 12px;
@@ -925,9 +926,14 @@
     color: inherit;
     font: inherit;
     outline: none;
+    -webkit-user-select: text;
+    user-select: text;
+    cursor: text;
   }
-  .chd-entry:focus {
-    box-shadow: 0 0 0 2px var(--adw-accent-bg);
+  .chd-entry:focus-visible {
+    outline: 2px solid var(--adw-accent);
+    outline: 2px solid color-mix(in srgb, var(--adw-accent) 50%, transparent);
+    outline-offset: -2px;
   }
   .chd-entry-icon {
     position: absolute;
@@ -944,6 +950,7 @@
     border: 0;
     padding: 0;
     cursor: pointer;
+    cursor: default;
     display: block;
     box-sizing: border-box;
     width: 100%;
@@ -977,7 +984,6 @@
     transform: translateX(-50%);
     z-index: 4;
     box-sizing: border-box;
-    outline: none;
     width: 400px;
     height: 498px;
     display: flex;
@@ -1042,6 +1048,7 @@
     border: 0;
     padding: 0;
     cursor: pointer;
+    cursor: default;
     background: rgba(128, 128, 128, .2);
     background: color-mix(in srgb, currentColor 10%, transparent);
     flex: none;
@@ -1090,9 +1097,14 @@
     color: inherit;
     font-size: inherit;
     outline: none;
+    -webkit-user-select: text;
+    user-select: text;
+    cursor: text;
   }
-  .chd-preview:focus {
-    box-shadow: 0 0 0 2px var(--adw-accent-bg);
+  .chd-preview:focus-visible {
+    outline: 2px solid var(--adw-accent);
+    outline: 2px solid color-mix(in srgb, var(--adw-accent) 50%, transparent);
+    outline-offset: -2px;
   }
   .chd-range {
     position: absolute;
@@ -1168,6 +1180,7 @@
     border: 0;
     padding: 0;
     cursor: pointer;
+    cursor: default;
     box-sizing: border-box;
     min-height: 34px;
     min-width: 34px;
@@ -1202,6 +1215,7 @@
     border: 0;
     padding: 0;
     cursor: pointer;
+    cursor: default;
     box-sizing: border-box;
     height: 34px;
     padding: 5px 10px;
@@ -1309,6 +1323,7 @@
     border: 0;
     padding: 0;
     cursor: pointer;
+    cursor: default;
     flex: none;
     display: flex;
     box-sizing: border-box;
@@ -1363,6 +1378,7 @@
     border: 0;
     padding: 0;
     cursor: pointer;
+    cursor: default;
     display: flex;
     flex-direction: column;
     gap: 6px;
@@ -1514,6 +1530,7 @@
     border: 0;
     padding: 0;
     cursor: pointer;
+    cursor: default;
     box-sizing: border-box;
     height: 28px;
     min-width: 24px;
@@ -1543,6 +1560,7 @@
     border: 0;
     padding: 0;
     cursor: pointer;
+    cursor: default;
     position: absolute;
     top: 7px;
     right: 7px;
@@ -1769,6 +1787,9 @@
     text-align: left;
     letter-spacing: normal;
     color-scheme: dark;
+    -webkit-user-select: none;
+    user-select: none;
+    cursor: default;
     box-shadow: 0 0 14px 5px rgba(0, 0, 0, .15), 0 0 5px 2px rgba(0, 0, 0, .1), 0 0 0 1px rgba(0, 0, 0, .05);
     outline: 1px solid rgba(255, 255, 255, .07);
     outline-offset: -1px;
@@ -1908,6 +1929,7 @@
     border: 0;
     padding: 0;
     cursor: pointer;
+    cursor: default;
     box-sizing: border-box;
     min-height: 34px;
     min-width: 34px;
@@ -1957,6 +1979,9 @@
     outline: 2px solid color-mix(in srgb, var(--adw-accent) 50%, transparent);
     outline-offset: -2px;
   }
+  .chw-btn:focus-visible[data-kind="suggested"] {
+    outline-offset: 1px;
+  }
   .chw-control {
     font: inherit;
     color: inherit;
@@ -1964,6 +1989,7 @@
     border: 0;
     padding: 0;
     cursor: pointer;
+    cursor: default;
     box-sizing: border-box;
     flex: none;
     width: 34px;
@@ -2045,6 +2071,7 @@
     border: 0;
     padding: 0;
     cursor: pointer;
+    cursor: default;
     box-sizing: border-box;
     min-height: 34px;
     min-width: 34px;
@@ -2136,6 +2163,9 @@
     font-size: inherit;
     font-weight: 700;
   }
+  .chw-spin-slot {
+    display: contents;
+  }
   .chw-spinner {
     box-sizing: border-box;
     width: 16px;
@@ -2182,6 +2212,7 @@
     border: 0;
     padding: 0;
     cursor: pointer;
+    cursor: default;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -2233,6 +2264,7 @@
     border: 0;
     padding: 0;
     cursor: pointer;
+    cursor: default;
     box-sizing: border-box;
     min-height: 34px;
     min-width: 34px;
@@ -2289,6 +2321,7 @@
     border: 0;
     padding: 0;
     cursor: pointer;
+    cursor: default;
     width: 48px;
     height: 33px;
     display: inline-flex;
@@ -2322,7 +2355,6 @@
     transform: translateX(-50%);
     z-index: 6;
     box-sizing: border-box;
-    outline: none;
     width: 484px;
     height: 308px;
     display: flex;
@@ -2349,6 +2381,7 @@
     border: 0;
     padding: 0;
     cursor: pointer;
+    cursor: default;
     flex: none;
     box-sizing: border-box;
     width: 44px;
@@ -2377,6 +2410,9 @@
     color: inherit;
     font: inherit;
     outline: none;
+    -webkit-user-select: text;
+    user-select: text;
+    cursor: text;
   }
   .chx-entry:focus-visible {
     outline: 2px solid var(--adw-accent);
