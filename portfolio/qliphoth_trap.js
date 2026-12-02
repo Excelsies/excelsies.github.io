@@ -98,12 +98,15 @@ const SCROLL_KEYS = { PageDown: [0, 1], PageUp: [0, -1], ArrowDown: [0, 1], Arro
 const CHORD_KEYS = { ctrl: ['Home', 'End', 'ArrowUp', 'ArrowDown'], meta: ['ArrowUp', 'ArrowDown'] };
 
 // A key that is let through (one a field uses, or one a scroller inside the container takes) must not move the page behind either: Chromium scrolls the page from a field that has nowhere to go that way, and
-// from a scroller at its end. So the page is held where it is for the moments the key's scrolling takes.
+// from a scroller at its end. So the page is held where it is for the moments the key's scrolling takes, and no longer than the last trap with the attribute: `syncLock` ends every hold when it goes.
+const holds = new Set();
 function holdPage() {
     const x = window.scrollX, y = window.scrollY;
     const back = () => { if (window.scrollX !== x || window.scrollY !== y) window.scrollTo(x, y); };
+    const end = () => { window.removeEventListener('scroll', back, true); holds.delete(end); };
     window.addEventListener('scroll', back, true);
-    setTimeout(() => window.removeEventListener('scroll', back, true), 600);
+    holds.add(end);
+    setTimeout(end, 600);
 }
 
 function onScrollKey(ev) {
@@ -124,6 +127,7 @@ function onScrollKey(ev) {
 let locked = false;
 function syncLock() {
     const want = traps.some((t) => t.el.hasAttribute('data-scroll-lock'));
+    if (!want) [...holds].forEach((end) => end());
     if (want === locked) return;
     locked = want;
     const act = want ? 'addEventListener' : 'removeEventListener';

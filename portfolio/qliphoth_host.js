@@ -224,8 +224,8 @@ function qliphothFocus(target) {
         if (isControl(el)) {
             el.focus();
             scrollIntoViewIfItFits(el);
-            // Sideways too, without waiting for `focusin`, which a browser sends only while the document has focus (patch 0014's listener does the same where it comes).
-            revealSideways({ target: el });
+            // Sideways too, without waiting for `focusin`, which a browser sends only while the document has focus (patch 0014's listener does the same where it comes); only if the focus took.
+            if (document.activeElement === el) revealSideways({ target: el });
         } else {
             el.focus({ preventScroll: true });
             markScriptFocus(el);
