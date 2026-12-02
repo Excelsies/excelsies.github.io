@@ -1472,6 +1472,9 @@
     font-size: 136%;
     font-weight: 800;
     line-height: 24px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .chp-toggle {
     font: inherit;
@@ -1805,6 +1808,11 @@
     font-size: 136%;
     font-weight: 800;
     line-height: 24px;
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
   }
   .chw-bar {
     display: none;
@@ -2207,6 +2215,8 @@
   .chw-toast-text {
     margin: 0 6px;
     min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .chw-toast-text[data-plain="true"] {
     margin: 0;

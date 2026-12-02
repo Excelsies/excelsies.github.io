@@ -31,6 +31,10 @@ const OWNED_KEYS = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Enter
 // An element that scrolls on its own and takes the navigation keys while the keyboard is in it (or in anything it holds): marked `data-key-scroll`.
 const inScroller = (t) => !!t && !!t.closest && !!t.closest('[data-key-scroll]');
 
+// A field that keeps the keys typed into it: marked `data-key-field`. A key binding does not deliver a key that went down in it, Escape apart (a page's Escape still closes what the field is in),
+// so typing costs the app nothing; the app reads the field when it changes.
+const keepsKeys = (t) => !!t && !!t.closest && !!t.closest('[data-key-field]');
+
 // Returns what to deliver, or null for an event the binding does not take (no delivery at all).
 function qliphothPayload(rule, event) {
     const t = event && event.target;
@@ -54,6 +58,7 @@ function qliphothPayload(rule, event) {
     // focused list, Home and End jump the page) is canceled, unless Alt, Ctrl, Meta or Shift is held (Shift+Arrow selects
     // text) or the key is typed into a field.
     if (rule === 'key' || rule === 'keynav') {
+        if (event && event.key !== 'Escape' && keepsKeys(event.target)) return null;
         if (rule === 'keynav' && event && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey && NAVIGATION_KEYS.has(event.key) && !isField(event.target) && !inScroller(event.target)) {
             event.preventDefault();
         }
