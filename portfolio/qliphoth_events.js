@@ -35,17 +35,29 @@ const inScroller = (t) => !!t && !!t.closest && !!t.closest('[data-key-scroll]')
 // so typing costs the app nothing; the app reads the field when it changes.
 const keepsKeys = (t) => !!t && !!t.closest && !!t.closest('[data-key-field]');
 
-// A list that owns its keys: marked `data-key-list="<keys>"` (key names, space-separated), on the element whose own key binding moves through the list. For a key that went down in it:
-// a key it owns is delivered by the element bindings only (a document key binding does not deliver it again), and not at all while the list names it in `data-key-still` (a key that would move
-// nothing now: the first item's ArrowUp, the last item's End; its browser action is still canceled, so the page does not scroll); Escape is delivered by the document bindings only (the page's
-// Escape closes what the list is in); any other key by none. A list carries the mark; nothing changes for an element without it.
+// A list that owns its keys: marked `data-key-list="<keys>"` (key names as `KeyboardEvent.key` has them, space-separated, except that the space bar is written `Space`), on the element whose own key
+// binding moves through the list. For a key that went down in it: a key it owns is delivered by the element bindings only (a document key binding does not deliver it again; a `q-on-outside` binding
+// is an element-scope one here and delivers it), and not at all while the list names it in `data-key-still` (a key that would move nothing now: the first item's ArrowUp, the last item's End); Escape
+// is delivered by the document bindings only (the page's Escape closes what the list is in), and by no `element` or `outside` binding; any other key is delivered by none. Ownership is by the key's
+// name alone: a held Alt, Ctrl, Meta or Shift does not change what is owned or delivered. It decides only the cancel of a still navigation key's browser action (so the page does not scroll): that is
+// done when none of the four is held, the rule `keynav` has, so Alt+ArrowLeft (Back) and Ctrl+Home are the browser's wherever the selection is. An attribute that is present and empty owns no key
+// and removes every key binding's delivery inside the element but Escape's; it says so once on the console. A list carries the mark; nothing changes for an element without it.
+let warnedEmptyKeyList = false;
+const keyName = (event) => (event.key === ' ' ? 'Space' : event.key);
+const keyNames = (value) => (value || '').split(/\s+/).filter(Boolean);
 function keyedOut(event, scope) {
     const list = event.target && event.target.closest ? event.target.closest('[data-key-list]') : null;
     if (!list) return false;
     if (event.key === 'Escape') return scope !== 'document';
-    if (!list.getAttribute('data-key-list').split(/\s+/).includes(event.key)) return true;
-    if ((list.getAttribute('data-key-still') || '').split(/\s+/).includes(event.key)) {
-        if (NAVIGATION_KEYS.has(event.key)) event.preventDefault();
+    const owned = keyNames(list.getAttribute('data-key-list'));
+    if (owned.length === 0 && !warnedEmptyKeyList) {
+        warnedEmptyKeyList = true;
+        console.warn('sigil runtime: data-key-list is empty: the list owns no key, so no key binding inside it is delivered');
+    }
+    const name = keyName(event);
+    if (!owned.includes(name)) return true;
+    if (keyNames(list.getAttribute('data-key-still')).includes(name)) {
+        if (NAVIGATION_KEYS.has(event.key) && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) event.preventDefault();
         return true;
     }
     return scope === 'document';
