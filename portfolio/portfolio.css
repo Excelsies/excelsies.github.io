@@ -3008,8 +3008,8 @@
     margin: 0;
     padding: 0;
     border: 1px solid #d9d9d9;
-    background: var(--cp-tab, #f0f0f0);
-    color: var(--cp-tabtext, #000000);
+    background: var(--cp-back, #f0f0f0);
+    color: var(--cp-text, #000000);
     font-weight: bold;
     font-size: 13px;
     line-height: 16px;
@@ -4731,6 +4731,7 @@
     font-size: var(--fact-size, 1.9rem);
     line-height: 1.2;
     overflow-wrap: anywhere;
+    text-wrap: balance;
   }
   .pr-value[data-figure="true"] {
     font-family: var(--font-display);
@@ -5870,6 +5871,7 @@
     font-weight: 600;
     font-size: 1.4rem;
     overflow-wrap: anywhere;
+    text-wrap: balance;
   }
   .stats {
     display: grid;
