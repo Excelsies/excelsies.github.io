@@ -76,6 +76,9 @@ function revealSideways(event) {
     }
 }
 
+// The most characters of an address (path, search and hash) delivered to the app: the longest the app reads (its own bound is the same number).
+const LOCATION_MAX = 256;
+
 // The app's exported qliphoth_location(path), with this page's path: pathname,
 // search and hash. A module with no such export is an error, never a location
 // change nobody heard.
@@ -84,7 +87,9 @@ function qliphothDeliverLocation(why) {
     if (typeof fire !== 'function') {
         throw new Error(`sigil runtime: ${why} changed the location, but the module exports no qliphoth_location to deliver it to`);
     }
-    const path = window.location.pathname + window.location.search + window.location.hash;
+    let path = window.location.pathname + window.location.search + window.location.hash;
+    // An address is text a stranger controls: one longer than the app reads is the app's select screen, and is never copied into the module's memory (writeSigilString copies all of it).
+    if (path.length > LOCATION_MAX) path = '/#/';
     fire(BigInt(writeSigilString(path)));
     // A new location is shown from the top, as a page load is: the window kept the scroll position of the place it came from, and
     // focusing the new place's container does not move a window that already shows part of it. Anything the app focuses in the

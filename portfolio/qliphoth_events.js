@@ -68,6 +68,15 @@ function qliphothPayload(rule, event) {
     const t = event && event.target;
     if (rule === 'value') return { text: t && t.value != null ? String(t.value) : '', arg: 0n };
     if (rule === 'checked') return { text: '', arg: t && t.checked ? 1n : 0n };
+    // 'cancel' (bound on contextmenu or auxclick of the element that wants the gesture): the browser's own action for the event is canceled and the button that made it is delivered in the text ("2" the right
+    // button's menu, "1" the middle button's release); the Wire keeps its own `arg`, as 'tap' does. Only the middle button's auxclick is taken (any other button's auxclick is the browser's, nothing canceled and
+    // nothing delivered).
+    if (rule === 'cancel') {
+        if (!event) return null;
+        if (event.type === 'auxclick' && event.button !== 1) return null;
+        event.preventDefault();
+        return { text: event.type === 'contextmenu' ? '2' : String(event.button), arg: 0n };
+    }
     // 'tap' (bound on click): the kind of pointer that made the click, as the event's own `pointerType` ("touch", "mouse" or "pen"), in the text; empty when the event carries none (a click a key made, or an
     // engine whose click is not a pointer event). The arg is left to the wire's own.
     if (rule === 'tap') return { text: event && typeof event.pointerType === 'string' ? event.pointerType : '', arg: 0n };

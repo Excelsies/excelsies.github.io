@@ -135,7 +135,7 @@ function onScrollKey(ev) {
     if (ev.metaKey && !CHORD_KEYS.meta.includes(ev.key)) return;
     const target = ev.target instanceof Element ? ev.target : null;
     if (target && ev.key === ' ' && target.closest('button, a[href], summary, [role=button]')) return;
-    if (target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT|VIDEO|AUDIO)$/.test(target.tagName))) { holdPage(); return; }
+    if (target && t.el.contains(target) && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT|VIDEO|AUDIO)$/.test(target.tagName))) { holdPage(); return; }
     const sign = ev.key === ' ' && ev.shiftKey ? -1 : 1;
     if (ev.ctrlKey || ev.metaKey || !scrollsThere(t, target, way[0] * sign, way[1] * sign)) ev.preventDefault();
     else holdPage();
