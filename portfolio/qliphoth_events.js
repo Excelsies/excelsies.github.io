@@ -63,6 +63,17 @@ function keyedOut(event, scope) {
     return scope === 'document';
 }
 
+// A key the browser would answer on its own, and the app wants canceled while the keyboard is in some element: `data-key-cancel="<chords>"` on that element or an ancestor of the key's target (the nearest
+// one counts), chords separated by spaces. A chord is a key name as `KeyboardEvent.key` has it (the space bar is `Space`), with `Alt+` in front for the key pressed with Alt held: a bare name matches only
+// when none of Alt, Ctrl and Meta is held (Shift may be), `Alt+Name` only with Alt held and neither Ctrl nor Meta, so a chord the attribute did not spell (Ctrl+Home, Alt+Home, a Meta chord) stays the
+// browser's. It cancels the browser's action only (`preventDefault`): delivery, ownership and the `data-key-list` and `data-key-still` rules are untouched. An empty attribute cancels nothing.
+function keyCancel(event) {
+    const el = event.target && event.target.closest ? event.target.closest('[data-key-cancel]') : null;
+    if (!el || event.ctrlKey || event.metaKey) return;
+    const chord = event.altKey ? `Alt+${keyName(event)}` : keyName(event);
+    if (keyNames(el.getAttribute('data-key-cancel')).includes(chord)) event.preventDefault();
+}
+
 // Returns what to deliver, or null for an event the binding does not take (no delivery at all).
 function qliphothPayload(rule, event) {
     const t = event && event.target;
@@ -70,9 +81,9 @@ function qliphothPayload(rule, event) {
     if (rule === 'checked') return { text: '', arg: t && t.checked ? 1n : 0n };
     // 'cancel' (bound on contextmenu or auxclick of the element that wants the gesture): the browser's own action for the event is canceled and the button that made it is delivered in the text ("2" the right
     // button's menu, "1" the middle button's release); the Wire keeps its own `arg`, as 'tap' does. Only the middle button's auxclick is taken (any other button's auxclick is the browser's, nothing canceled and
-    // nothing delivered).
+    // nothing delivered). Any other event type bound with it is neither canceled nor delivered.
     if (rule === 'cancel') {
-        if (!event) return null;
+        if (!event || (event.type !== 'contextmenu' && event.type !== 'auxclick')) return null;
         if (event.type === 'auxclick' && event.button !== 1) return null;
         event.preventDefault();
         return { text: event.type === 'contextmenu' ? '2' : String(event.button), arg: 0n };
@@ -239,6 +250,7 @@ export function bindQliphothEvent(el, prop, index, rule) {
             // binding made is the app's notice already, and a second one is a second render that draws nothing new.
             if (scope === 'document' && rule === '' && event.__sigilDelivered === true) return;
         }
+        if (eventName === 'keydown' && (rule === 'key' || rule === 'keynav')) keyCancel(event);
         if (eventName === 'keydown' && (rule === 'key' || rule === 'keynav') && keyedOut(event, scope)) return;
         const payload = qliphothPayload(rule, event);
         if (payload === null) return;

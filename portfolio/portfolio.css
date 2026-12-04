@@ -80,6 +80,11 @@
     object-position: 50% 0;
     border-bottom: 1px solid var(--line);
   }
+  .about-card-img[data-fit="wide"] {
+    object-fit: contain;
+    object-position: 50% 50%;
+    background: var(--sunk);
+  }
   .about-card-name {
     font-family: var(--font-display);
     font-weight: 900;
@@ -89,6 +94,11 @@
     letter-spacing: .02em;
     margin: 0;
     color: var(--jewel);
+  }
+  @media (max-width: 900px) {
+    .about-card-name {
+      font-size: clamp(1.2rem, 2.2vw, 2rem);
+    }
   }
   .about-card-text {
     font-size: 1.5rem;
@@ -104,7 +114,7 @@
     padding: 0;
     list-style: none;
   }
-  @media (max-width: 900px) {
+  @media (max-width: 640px) {
     .about-cards {
       grid-template-columns: minmax(0, 1fr);
     }
@@ -2771,6 +2781,8 @@
   @media (max-width: 1000px) {
     .cps[data-ck="tabs"] {
       display: flex;
+      flex-wrap: wrap;
+      position: relative;
     }
   }
   .cps[data-ck="frame"] {
@@ -2908,13 +2920,13 @@
   @media (max-width: 1000px) {
     .cps[data-ck="popup"][data-tabmenu="true"] {
       left: 12px;
-      top: 46px;
+      top: 100%;
     }
   }
   .cps[data-ck="popup"] {
     position: absolute;
     top: var(--t, 100%);
-    left: var(--l, auto);
+    left: min(var(--l, 0px), calc(100% - 130px));
     z-index: 8;
     display: flex;
     flex-direction: column;
@@ -2964,6 +2976,7 @@
     color: var(--cp-tabtext, #000000);
     padding: 0;
     cursor: pointer;
+    white-space: nowrap;
   }
   @media (max-width: 1000px) {
     .cps[data-ck="tab"] {
@@ -2971,7 +2984,45 @@
       width: auto;
       height: auto;
       min-height: 44px;
-      flex: 1 1 0;
+      min-width: 0;
+      flex: 1 1 72px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+  .cps[data-ck="tab"][data-off="true"] {
+    visibility: hidden;
+  }
+  @media (max-width: 1000px) {
+    .cps[data-ck="tab"][data-off="true"] {
+      visibility: visible;
+    }
+  }
+  .cps[data-ck="scroll"] {
+    position: absolute;
+    top: 2px;
+    left: var(--x);
+    width: 17px;
+    height: 20px;
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    border: 1px solid #d9d9d9;
+    background: var(--cp-tab, #f0f0f0);
+    color: var(--cp-tabtext, #000000);
+    font-weight: bold;
+    font-size: 13px;
+    line-height: 16px;
+    font-family: sans-serif;
+    cursor: pointer;
+  }
+  .cps[data-ck="scroll"][disabled=""] {
+    color: #6d6d6d;
+    cursor: default;
+  }
+  @media (max-width: 1000px) {
+    .cps[data-ck="scroll"] {
+      display: none;
     }
   }
   .cps[data-ck="tab"][aria-selected="true"] {
