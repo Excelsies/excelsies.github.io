@@ -52,6 +52,12 @@ function onKeydown(ev) {
     if (!box.contains(active)) { ev.preventDefault(); (ev.shiftKey ? last : first).focus(); return; }
     if (!ev.shiftKey && active === last) { ev.preventDefault(); first.focus(); }
     else if (ev.shiftKey && (active === first || active === box)) { ev.preventDefault(); last.focus(); }
+    else if (active !== box && !list.includes(active)) {
+        // A container inside the box that holds the keyboard (a click on its empty part focuses it): with no tabbable before it, Shift+Tab goes to the last; with none after it, Tab to the first.
+        const before = (el) => !!(el.compareDocumentPosition(active) & Node.DOCUMENT_POSITION_FOLLOWING);
+        if (ev.shiftKey && !list.some(before)) { ev.preventDefault(); last.focus(); }
+        else if (!ev.shiftKey && list.every(before)) { ev.preventDefault(); first.focus(); }
+    }
 }
 
 // Focus that lands outside the newest trap's container goes back to its first
@@ -129,7 +135,7 @@ function onScrollKey(ev) {
     if (ev.metaKey && !CHORD_KEYS.meta.includes(ev.key)) return;
     const target = ev.target instanceof Element ? ev.target : null;
     if (target && ev.key === ' ' && target.closest('button, a[href], summary, [role=button]')) return;
-    if (target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) { holdPage(); return; }
+    if (target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT|VIDEO|AUDIO)$/.test(target.tagName))) { holdPage(); return; }
     const sign = ev.key === ' ' && ev.shiftKey ? -1 : 1;
     if (ev.ctrlKey || ev.metaKey || !scrollsThere(t, target, way[0] * sign, way[1] * sign)) ev.preventDefault();
     else holdPage();
