@@ -39,6 +39,17 @@ function arrayPop(id) {
     return toI64(arr.pop());
 }
 
+// `__end(v)` of a Vec (sigil-lang SIGIL-1472, #3397): the compiler says the Vec's
+// owner is done with it, and the array goes. Only the array: its elements are
+// ended by the compiler first, as on AOT. A new import, not `memory.free`:
+// that takes a heap address, and a collection id is a different number space
+// that a grown heap's addresses can reach, so one entry for both could delete
+// a live array when a block is freed. Unknown ids (a map's, a set's, an
+// already-freed array's) are ignored, so a second end is harmless.
+function arrayFree(id) {
+    arrays.delete(Number(id));
+}
+
 // The `morpheme` import module, by import name.
 export const morphemeImports = {
         array_new: arrayNew,
@@ -56,6 +67,7 @@ export const morphemeImports = {
         array_first: arrayFirst,
         array_last: arrayLast,
     array_pop: arrayPop,
+    array_free: arrayFree,
         array_nth: arrayNth,
         array_sum: arraySum,
         array_product: arrayProduct,

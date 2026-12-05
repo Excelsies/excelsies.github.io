@@ -45,6 +45,10 @@ const keepsKeys = (t) => !!t && !!t.closest && !!t.closest('[data-key-field]');
 let warnedEmptyKeyList = false;
 const keyName = (event) => (event.key === ' ' ? 'Space' : event.key);
 const keyNames = (value) => (value || '').split(/\s+/).filter(Boolean);
+function chordThrough(event, list, name) {
+    if (event.ctrlKey || event.metaKey || (event.altKey && event.shiftKey)) return false;
+    return keyNames(list.getAttribute('data-key-through')).includes(event.altKey ? `Alt+${name}` : name);
+}
 function keyedOut(event, scope) {
     const list = event.target && event.target.closest ? event.target.closest('[data-key-list]') : null;
     if (!list) return false;
@@ -57,8 +61,8 @@ function keyedOut(event, scope) {
     const name = keyName(event);
     if (!owned.includes(name)) return true;
     if (keyNames(list.getAttribute('data-key-still')).includes(name)) {
-        // A key pressed with Alt held is not held back: it is delivered as an owned key is (a chord such as Alt+ArrowDown can act where the plain key cannot).
-        if (event.altKey) return scope === 'document';
+        // A still key is let through for a chord the list names in `data-key-through` (a chord is spelled as `data-key-cancel`'s: a key name, with `Alt+` in front for a key pressed with Alt held; Ctrl, Meta or Shift held with Alt is not that chord).
+        if (chordThrough(event, list, name)) return scope === 'document';
         if (NAVIGATION_KEYS.has(event.key) && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) event.preventDefault();
         return true;
     }
