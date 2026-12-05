@@ -57,6 +57,8 @@ function keyedOut(event, scope) {
     const name = keyName(event);
     if (!owned.includes(name)) return true;
     if (keyNames(list.getAttribute('data-key-still')).includes(name)) {
+        // A key pressed with Alt held is not held back: it is delivered as an owned key is (a chord such as Alt+ArrowDown can act where the plain key cannot).
+        if (event.altKey) return scope === 'document';
         if (NAVIGATION_KEYS.has(event.key) && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) event.preventDefault();
         return true;
     }
