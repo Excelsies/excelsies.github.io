@@ -308,18 +308,29 @@ function qliphothStorageSet(key, value) {
     }
 }
 
+// A focus effect that cannot be done (its target is not on the page, or a trap was never set) is an error that is reported at once and loudly, but it is not thrown into the module that asked: a throw out of an import
+// unwinds the module's stack and leaves its own lock held, so every later event fails ("a lock was acquired again by the task that holds it") and the next one traps. The error is thrown from a microtask instead, as
+// an uncaught exception (one console error, the same message), and the delivery finishes as any other.
+function qliphothLoud(effect) {
+    try {
+        effect();
+    } catch (e) {
+        queueMicrotask(() => { throw e; });
+    }
+}
+
 export function qliphothWasmImports(vdom) {
     ({ readLengthPrefixedString, writeSigilString, renderVnodeToDom, vnodes, fragmentContainers, vnodeToDom } = vdom);
     return {
         qliphoth_after: (ms, token) => { qliphothAfter(ms, token); },
         qliphoth_layer: (name, vnode) => { qliphothLayer(name, vnode); },
-        qliphoth_focus: (id) => { qliphothFocus(readLengthPrefixedString(id)); },
-        qliphoth_focus_first: (container) => { qliphothFocusFirst(readLengthPrefixedString(container)); },
+        qliphoth_focus: (id) => { qliphothLoud(() => qliphothFocus(readLengthPrefixedString(id))); },
+        qliphoth_focus_first: (container) => { qliphothLoud(() => qliphothFocusFirst(readLengthPrefixedString(container))); },
         qliphoth_trap_focus: (container) => {
             const text = readLengthPrefixedString(container);
-            qliphothTrapFocus(text, qliphothOne('qliphoth_trap_focus', text));
+            qliphothLoud(() => qliphothTrapFocus(text, qliphothOne('qliphoth_trap_focus', text)));
         },
-        qliphoth_release_focus: (container, restore) => { qliphothReleaseFocus(readLengthPrefixedString(container), Number(restore) !== 0); },
+        qliphoth_release_focus: (container, restore) => { const text = readLengthPrefixedString(container); qliphothLoud(() => qliphothReleaseFocus(text, Number(restore) !== 0)); },
         qliphoth_fetch: (url, token) => { qliphothFetch(readLengthPrefixedString(url), token); },
         qliphoth_navigate: (url) => { qliphothNavigate(readLengthPrefixedString(url)); },
         qliphoth_storage_set: (key, value) => { qliphothStorageSet(readLengthPrefixedString(key), readLengthPrefixedString(value)); },

@@ -39,17 +39,47 @@ const keepsKeys = (t) => !!t && !!t.closest && !!t.closest('[data-key-field]');
 // binding moves through the list. For a key that went down in it: a key it owns is delivered by the element bindings only (a document key binding does not deliver it again; a `q-on-outside` binding
 // is an element-scope one here and delivers it), and not at all while the list names it in `data-key-still` (a key that would move nothing now: the first item's ArrowUp, the last item's End); Escape
 // is delivered by the document bindings only (the page's Escape closes what the list is in), and by no `element` or `outside` binding; any other key is delivered by none. Ownership is by the key's
-// name alone: a held Alt, Ctrl, Meta or Shift does not change what is owned or delivered. It decides only the cancel of a still navigation key's browser action (so the page does not scroll): that is
-// done when none of the four is held, the rule `keynav` has, so Alt+ArrowLeft (Back) and Ctrl+Home are the browser's wherever the selection is. An attribute that is present and empty owns no key
+// name, with Shift alone not changing what is owned or delivered; a key pressed with Alt, Ctrl or Meta held is a chord and is the list's only if `data-key-through` names that exact chord (below). It decides
+// the cancel of a still navigation key's browser action (so the page does not scroll): that is done when Shift is not held (a chord never reaches this far), the rule `keynav` has, so Alt+ArrowLeft (Back) and Ctrl+Home are the browser's wherever the selection is. An attribute that is present and empty owns no key
 // and removes every key binding's delivery inside the element but Escape's; it says so once on the console. A list carries the mark; nothing changes for an element without it.
 let warnedEmptyKeyList = false;
 const keyName = (event) => (event.key === ' ' ? 'Space' : event.key);
 const keyNames = (value) => (value || '').split(/\s+/).filter(Boolean);
-function chordThrough(event, list, name) {
-    if (event.ctrlKey || event.metaKey || (event.altKey && event.shiftKey)) return false;
-    return keyNames(list.getAttribute('data-key-through')).includes(event.altKey ? `Alt+${name}` : name);
+// A key pressed with Alt, Ctrl or Meta held is a chord, and for every key binding (an element's, an `outside` one, the document's), inside a list or not, a chord is delivered to none and its browser action is left alone,
+// unless an element names that exact chord in `data-key-through`: its modifiers in the order Ctrl, Alt, Meta, Shift, a `+` after each, then the key's name (`Alt+ArrowDown`, `Ctrl+Alt+ArrowDown` and `Alt+Shift+ArrowDown`
+// are three chords; Shift alone with a key is the key, as before). The element is the key's nearest `data-key-list` (which must also own the key), else its nearest `data-key-through`; a named chord is delivered by the
+// element bindings only, as an owned key is. A key that is itself a modifier or a lock (Alt, Control, Meta, Shift, AltGraph, CapsLock, NumLock, ScrollLock, OS) is nobody's key: it reaches no binding and is not canceled.
+const MODIFIER_KEYS = new Set(['Alt', 'Control', 'Meta', 'Shift', 'AltGraph', 'CapsLock', 'NumLock', 'ScrollLock', 'OS']);
+const chordHeld = (event) => event.altKey || event.ctrlKey || event.metaKey;
+const chordSpelling = (event, name) => `${event.ctrlKey ? 'Ctrl+' : ''}${event.altKey ? 'Alt+' : ''}${event.metaKey ? 'Meta+' : ''}${event.shiftKey ? 'Shift+' : ''}${name}`;
+// A token of `data-key-through` that can never match is a mistake: modifiers out of the order Ctrl, Alt, Meta, Shift, a lowercase or unknown modifier word, Shift alone with no Alt, Ctrl or Meta. One console warning names it.
+let warnedBadThrough = false;
+const THROUGH_TOKEN = /^((?:Ctrl\+)?(?:Alt\+)?(?:Meta\+)?)((?:Shift\+)?)(.+)$/;
+function badThroughToken(token) {
+    const parts = THROUGH_TOKEN.exec(token);
+    return !parts || !parts[1] || (parts[3].length > 1 && parts[3].includes('+'));
+}
+function chordNamed(event, holder, name) {
+    const attribute = holder.getAttribute('data-key-through');
+    if (attribute === null) return false;
+    const tokens = keyNames(attribute);
+    if (!warnedBadThrough && (tokens.length === 0 || tokens.some(badThroughToken))) {
+        warnedBadThrough = true;
+        console.warn(`sigil runtime: data-key-through="${attribute}" holds a chord that can never match (modifiers go in the order Ctrl, Alt, Meta, Shift, capitalized, with at least one of Ctrl, Alt, Meta; an empty value names nothing)`);
+    }
+    return tokens.includes(chordSpelling(event, name));
+}
+function chordKeptOut(event, scope) {
+    const target = event.target && event.target.closest ? event.target : null;
+    const list = target && target.closest('[data-key-list]');
+    const holder = list || (target && target.closest('[data-key-through]'));
+    const name = keyName(event);
+    if (!holder || (list && !keyNames(list.getAttribute('data-key-list')).includes(name)) || !chordNamed(event, holder, name)) return true;
+    return scope === 'document';
 }
 function keyedOut(event, scope) {
+    if (MODIFIER_KEYS.has(event.key)) return true;
+    if (chordHeld(event)) return chordKeptOut(event, scope);
     const list = event.target && event.target.closest ? event.target.closest('[data-key-list]') : null;
     if (!list) return false;
     if (event.key === 'Escape') return scope !== 'document';
@@ -61,9 +91,8 @@ function keyedOut(event, scope) {
     const name = keyName(event);
     if (!owned.includes(name)) return true;
     if (keyNames(list.getAttribute('data-key-still')).includes(name)) {
-        // A still key is let through for a chord the list names in `data-key-through` (a chord is spelled as `data-key-cancel`'s: a key name, with `Alt+` in front for a key pressed with Alt held; Ctrl, Meta or Shift held with Alt is not that chord).
-        if (chordThrough(event, list, name)) return scope === 'document';
-        if (NAVIGATION_KEYS.has(event.key) && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) event.preventDefault();
+        // A still key (plain, or with Shift) is held back; `data-key-through` lets only a chord through (above).
+        if (NAVIGATION_KEYS.has(event.key) && !event.shiftKey) event.preventDefault();
         return true;
     }
     return scope === 'document';
@@ -75,7 +104,7 @@ function keyedOut(event, scope) {
 // browser's. It cancels the browser's action only (`preventDefault`): delivery, ownership and the `data-key-list` and `data-key-still` rules are untouched. An empty attribute cancels nothing.
 function keyCancel(event) {
     const el = event.target && event.target.closest ? event.target.closest('[data-key-cancel]') : null;
-    if (!el || event.ctrlKey || event.metaKey) return;
+    if (!el || event.ctrlKey || event.metaKey || (event.altKey && event.shiftKey)) return;
     const chord = event.altKey ? `Alt+${keyName(event)}` : keyName(event);
     if (keyNames(el.getAttribute('data-key-cancel')).includes(chord)) event.preventDefault();
 }
