@@ -39,32 +39,20 @@ let doc = null;
 
 function newest() { return traps[traps.length - 1]; }
 
-// Tab from the last tabbable goes to the first, Shift+Tab from the first to the
-// last; with none, focus stays on the container. The middle is the browser's. The trap acts on Tab and Shift+Tab only: Alt+Tab, Ctrl+Tab and Meta+Tab are the browser's or the system's
-// (a chord), and are neither canceled nor moved. A container marked `data-tab-steps` takes the middle steps too: Tab goes to the next tabbable and Shift+Tab to the previous one (round the ends), by the
-// trap's own tabbable rule, for a container where the browser's own order is not the container's (Firefox leaves out a button and then lets the focus fall to the body).
+// The trap takes every Tab and Shift+Tab step itself, for every container: Tab goes to the next tabbable and Shift+Tab to the previous one (round the ends), by the trap's own tabbable rule, so the
+// keyboard never leaves the container whatever order the browser would have taken (Firefox leaves some buttons out of its own order in a positioned or zoomed dialog and lets the focus fall to the page or
+// the body). With the keyboard on the container itself, or on anything in it that is not a tabbable, Tab goes to the first tabbable and Shift+Tab to the last; with the keyboard outside the container the same;
+// with no tabbable, focus stays on the container. A native radio group is stepped one radio at a time. The trap acts on Tab and Shift+Tab only: Alt+Tab, Ctrl+Tab and Meta+Tab are the browser's or the
+// system's (a chord), and are neither canceled nor moved.
 function onKeydown(ev) {
     const t = newest();
     if (!t || ev.key !== 'Tab' || ev.altKey || ev.ctrlKey || ev.metaKey) return;
     const box = t.el;
     const list = tabbables(box);
-    const active = box.ownerDocument.activeElement;
-    if (list.length === 0) { ev.preventDefault(); box.focus(); return; }
-    const first = list[0], last = list[list.length - 1];
-    if (box.hasAttribute('data-tab-steps') && list.includes(active)) {
-        ev.preventDefault();
-        list[(list.indexOf(active) + (ev.shiftKey ? list.length - 1 : 1)) % list.length].focus();
-        return;
-    }
-    if (!box.contains(active)) { ev.preventDefault(); (ev.shiftKey ? last : first).focus(); return; }
-    if (!ev.shiftKey && active === last) { ev.preventDefault(); first.focus(); }
-    else if (ev.shiftKey && (active === first || active === box)) { ev.preventDefault(); last.focus(); }
-    else if (active !== box && !list.includes(active)) {
-        // A container inside the box that holds the keyboard (a click on its empty part focuses it): with no tabbable before it, Shift+Tab goes to the last; with none after it, Tab to the first.
-        const before = (el) => !!(el.compareDocumentPosition(active) & Node.DOCUMENT_POSITION_FOLLOWING);
-        if (ev.shiftKey && !list.some(before)) { ev.preventDefault(); last.focus(); }
-        else if (!ev.shiftKey && list.every(before)) { ev.preventDefault(); first.focus(); }
-    }
+    ev.preventDefault();
+    if (list.length === 0) { box.focus(); return; }
+    const at = list.indexOf(box.ownerDocument.activeElement);
+    (at < 0 ? (ev.shiftKey ? list[list.length - 1] : list[0]) : list[(at + (ev.shiftKey ? list.length - 1 : 1)) % list.length]).focus();
 }
 
 // Focus that lands outside the newest trap's container goes back to its first
@@ -118,9 +106,8 @@ function onWheel(ev) {
 // The keys that scroll a page, as the way they go (dx, dy). Space is one only where it is not a control's own: a button, link or summary takes it as a click.
 const SCROLL_KEYS = { PageDown: [0, 1], PageUp: [0, -1], ArrowDown: [0, 1], ArrowUp: [0, -1], ArrowRight: [1, 0], ArrowLeft: [-1, 0], Home: [0, -1], End: [0, 1], ' ': [0, 1] };
 
-// With Ctrl held (Cmd on macOS), Home, End and the up and down arrows take the page to its start or its end, whatever scroller the keyboard is in. A chord is the browser's: it is never canceled (a key with Alt,
-// Ctrl or Meta held reaches no key binding either, patch 0030), so these chords are not stopped but the page is held where it is for the moments the browser's scrolling takes (`holdPage`). Alt chords and every
-// other chord are left alone.
+// With Ctrl held (Cmd on macOS), Home, End and the up and down arrows take the page to its start or its end, whatever scroller the keyboard is in: those chords are canceled (outside a field). Ctrl with
+// the Page keys switches the browser's tabs, and Alt chords are the browser's own: every other chord is left alone.
 const CHORD_KEYS = { ctrl: ['Home', 'End', 'ArrowUp', 'ArrowDown'], meta: ['ArrowUp', 'ArrowDown'] };
 
 // A key that is let through (one a field uses, or one a scroller inside the container takes) must not move the page behind either: Chromium scrolls the page from a field that has nowhere to go that way, and
@@ -139,15 +126,13 @@ function onScrollKey(ev) {
     const t = newest();
     const way = SCROLL_KEYS[ev.key];
     if (!t || !t.el.hasAttribute('data-scroll-lock') || !way || ev.altKey) return;
-    if (ev.ctrlKey || ev.metaKey) {
-        if ((ev.ctrlKey && CHORD_KEYS.ctrl.includes(ev.key)) || (ev.metaKey && CHORD_KEYS.meta.includes(ev.key))) holdPage();
-        return;
-    }
+    if (ev.ctrlKey && !CHORD_KEYS.ctrl.includes(ev.key)) return;
+    if (ev.metaKey && !CHORD_KEYS.meta.includes(ev.key)) return;
     const target = ev.target instanceof Element ? ev.target : null;
     if (target && ev.key === ' ' && target.closest('button, a[href], summary, [role=button]')) return;
     if (target && t.el.contains(target) && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT|VIDEO|AUDIO)$/.test(target.tagName))) { holdPage(); return; }
     const sign = ev.key === ' ' && ev.shiftKey ? -1 : 1;
-    if (!scrollsThere(t, target, way[0] * sign, way[1] * sign)) ev.preventDefault();
+    if (ev.ctrlKey || ev.metaKey || !scrollsThere(t, target, way[0] * sign, way[1] * sign)) ev.preventDefault();
     else holdPage();
 }
 

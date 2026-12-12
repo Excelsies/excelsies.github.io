@@ -225,7 +225,7 @@ function markScriptFocus(el) {
 function qliphothFocus(target) {
     const el = qliphothOne('qliphoth_focus', target);
     queueMicrotask(() => {
-        if (!el.isConnected) throw new Error(`sigil runtime: qliphoth_focus: ${target} left the page before it could be focused`);
+        if (!el.isConnected) throw qliphothLogged(new Error(`sigil runtime: qliphoth_focus: ${target} left the page before it could be focused`));
         if (isControl(el)) {
             el.focus();
             scrollIntoViewIfItFits(el);
@@ -246,10 +246,10 @@ function qliphothOne(who, target) {
         const el = document.getElementById(target.slice(1));
         matches = el ? [el] : [];
     } else {
-        try { matches = [...document.querySelectorAll(target)]; } catch (e) { throw new Error(`sigil runtime: ${who}: ${JSON.stringify(target)} is not a selector: ${e.message}`); }
+        try { matches = [...document.querySelectorAll(target)]; } catch (e) { throw qliphothLogged(new Error(`sigil runtime: ${who}: ${JSON.stringify(target)} is not a selector: ${e.message}`)); }
     }
     if (matches.length !== 1) {
-        throw new Error(`sigil runtime: ${who}: ${target} must match exactly one element to focus; it matches ${matches.length}`);
+        throw qliphothLogged(new Error(`sigil runtime: ${who}: ${target} must match exactly one element to focus; it matches ${matches.length}`));
     }
     return matches[0];
 }
@@ -261,7 +261,7 @@ function qliphothOne(who, target) {
 function qliphothFocusFirst(container) {
     const box = qliphothOne('qliphoth_focus_first', container);
     queueMicrotask(() => {
-        if (!box.isConnected) throw new Error(`sigil runtime: qliphoth_focus_first: ${container} left the page before it could be focused`);
+        if (!box.isConnected) throw qliphothLogged(new Error(`sigil runtime: qliphoth_focus_first: ${container} left the page before it could be focused`));
         const first = tabbables(box)[0]; // qliphoth_trap.js: the one tabbable rule
         (first || box).focus();
     });
@@ -310,12 +310,17 @@ function qliphothStorageSet(key, value) {
 
 // A focus effect that cannot be done (its target is not on the page, or a trap was never set) is an error that is reported at once and loudly, but it is not thrown into the module that asked: a throw out of an import
 // unwinds the module's stack and leaves its own lock held, so every later event fails ("a lock was acquired again by the task that holds it") and the next one traps. The error is thrown from a microtask instead, as
-// an uncaught exception (one console error, the same message), and the delivery finishes as any other. The error carries `sigilFaultLogged`: a page that watches for a dead module can tell a fault that was only logged.
+// an uncaught exception (one console error, the same message), and the delivery finishes as any other. Only the errors the focus effects raise on purpose carry `sigilFaultLogged` (`qliphothLogged`, set where each is
+// made): a page that watches for a dead module can tell a fault that was only logged. Any other error thrown inside the effect keeps its own kind and is thrown again, unmarked.
+function qliphothLogged(error) {
+    error.sigilFaultLogged = true;
+    return error;
+}
+
 function qliphothLoud(effect) {
     try {
         effect();
     } catch (e) {
-        if (e && typeof e === 'object') e.sigilFaultLogged = true;
         queueMicrotask(() => { throw e; });
     }
 }
@@ -331,7 +336,10 @@ export function qliphothWasmImports(vdom) {
             const text = readLengthPrefixedString(container);
             qliphothLoud(() => qliphothTrapFocus(text, qliphothOne('qliphoth_trap_focus', text)));
         },
-        qliphoth_release_focus: (container, restore) => { const text = readLengthPrefixedString(container); qliphothLoud(() => qliphothReleaseFocus(text, Number(restore) !== 0)); },
+        qliphoth_release_focus: (container, restore) => {
+            const text = readLengthPrefixedString(container);
+            qliphothLoud(() => { try { qliphothReleaseFocus(text, Number(restore) !== 0); } catch (e) { throw qliphothLogged(e); } });
+        },
         qliphoth_fetch: (url, token) => { qliphothFetch(readLengthPrefixedString(url), token); },
         qliphoth_navigate: (url) => { qliphothNavigate(readLengthPrefixedString(url)); },
         qliphoth_storage_set: (key, value) => { qliphothStorageSet(readLengthPrefixedString(key), readLengthPrefixedString(value)); },
