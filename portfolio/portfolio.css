@@ -6371,11 +6371,6 @@
     border-radius: 0;
     cursor: pointer;
   }
-  @media (max-width: 720px) {
-    .tc-parts[data-tc="cd-cell"] {
-      height: 44px;
-    }
-  }
   .tc-parts[data-tc="cd-well"] {
     display: block;
     box-sizing: border-box;
@@ -6385,11 +6380,6 @@
     border-color: #a0a0a0 #ffffff #ffffff #a0a0a0;
     box-shadow: inset 1px 1px 0 #696969, inset -1px -1px 0 #e3e3e3;
     background: #ffffff;
-  }
-  @media (max-width: 720px) {
-    .tc-parts[data-tc="cd-well"] {
-      height: 44px;
-    }
   }
   .tc-parts[data-tc="cd-cell"][aria-pressed="true"] {
     outline: 1px dotted #000;

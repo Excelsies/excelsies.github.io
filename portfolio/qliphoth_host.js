@@ -310,11 +310,12 @@ function qliphothStorageSet(key, value) {
 
 // A focus effect that cannot be done (its target is not on the page, or a trap was never set) is an error that is reported at once and loudly, but it is not thrown into the module that asked: a throw out of an import
 // unwinds the module's stack and leaves its own lock held, so every later event fails ("a lock was acquired again by the task that holds it") and the next one traps. The error is thrown from a microtask instead, as
-// an uncaught exception (one console error, the same message), and the delivery finishes as any other.
+// an uncaught exception (one console error, the same message), and the delivery finishes as any other. The error carries `sigilFaultLogged`: a page that watches for a dead module can tell a fault that was only logged.
 function qliphothLoud(effect) {
     try {
         effect();
     } catch (e) {
+        if (e && typeof e === 'object') e.sigilFaultLogged = true;
         queueMicrotask(() => { throw e; });
     }
 }

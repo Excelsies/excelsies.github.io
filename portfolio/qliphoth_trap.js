@@ -40,15 +40,22 @@ let doc = null;
 function newest() { return traps[traps.length - 1]; }
 
 // Tab from the last tabbable goes to the first, Shift+Tab from the first to the
-// last; with none, focus stays on the container. The middle is the browser's.
+// last; with none, focus stays on the container. The middle is the browser's. The trap acts on Tab and Shift+Tab only: Alt+Tab, Ctrl+Tab and Meta+Tab are the browser's or the system's
+// (a chord), and are neither canceled nor moved. A container marked `data-tab-steps` takes the middle steps too: Tab goes to the next tabbable and Shift+Tab to the previous one (round the ends), by the
+// trap's own tabbable rule, for a container where the browser's own order is not the container's (Firefox leaves out a button and then lets the focus fall to the body).
 function onKeydown(ev) {
     const t = newest();
-    if (!t || ev.key !== 'Tab') return;
+    if (!t || ev.key !== 'Tab' || ev.altKey || ev.ctrlKey || ev.metaKey) return;
     const box = t.el;
     const list = tabbables(box);
     const active = box.ownerDocument.activeElement;
     if (list.length === 0) { ev.preventDefault(); box.focus(); return; }
     const first = list[0], last = list[list.length - 1];
+    if (box.hasAttribute('data-tab-steps') && list.includes(active)) {
+        ev.preventDefault();
+        list[(list.indexOf(active) + (ev.shiftKey ? list.length - 1 : 1)) % list.length].focus();
+        return;
+    }
     if (!box.contains(active)) { ev.preventDefault(); (ev.shiftKey ? last : first).focus(); return; }
     if (!ev.shiftKey && active === last) { ev.preventDefault(); first.focus(); }
     else if (ev.shiftKey && (active === first || active === box)) { ev.preventDefault(); last.focus(); }
@@ -111,8 +118,9 @@ function onWheel(ev) {
 // The keys that scroll a page, as the way they go (dx, dy). Space is one only where it is not a control's own: a button, link or summary takes it as a click.
 const SCROLL_KEYS = { PageDown: [0, 1], PageUp: [0, -1], ArrowDown: [0, 1], ArrowUp: [0, -1], ArrowRight: [1, 0], ArrowLeft: [-1, 0], Home: [0, -1], End: [0, 1], ' ': [0, 1] };
 
-// With Ctrl held (Cmd on macOS), Home, End and the up and down arrows take the page to its start or its end, whatever scroller the keyboard is in: those chords are canceled (outside a field). Ctrl with
-// the Page keys switches the browser's tabs, and Alt chords are the browser's own: every other chord is left alone.
+// With Ctrl held (Cmd on macOS), Home, End and the up and down arrows take the page to its start or its end, whatever scroller the keyboard is in. A chord is the browser's: it is never canceled (a key with Alt,
+// Ctrl or Meta held reaches no key binding either, patch 0030), so these chords are not stopped but the page is held where it is for the moments the browser's scrolling takes (`holdPage`). Alt chords and every
+// other chord are left alone.
 const CHORD_KEYS = { ctrl: ['Home', 'End', 'ArrowUp', 'ArrowDown'], meta: ['ArrowUp', 'ArrowDown'] };
 
 // A key that is let through (one a field uses, or one a scroller inside the container takes) must not move the page behind either: Chromium scrolls the page from a field that has nowhere to go that way, and
@@ -131,13 +139,15 @@ function onScrollKey(ev) {
     const t = newest();
     const way = SCROLL_KEYS[ev.key];
     if (!t || !t.el.hasAttribute('data-scroll-lock') || !way || ev.altKey) return;
-    if (ev.ctrlKey && !CHORD_KEYS.ctrl.includes(ev.key)) return;
-    if (ev.metaKey && !CHORD_KEYS.meta.includes(ev.key)) return;
+    if (ev.ctrlKey || ev.metaKey) {
+        if ((ev.ctrlKey && CHORD_KEYS.ctrl.includes(ev.key)) || (ev.metaKey && CHORD_KEYS.meta.includes(ev.key))) holdPage();
+        return;
+    }
     const target = ev.target instanceof Element ? ev.target : null;
     if (target && ev.key === ' ' && target.closest('button, a[href], summary, [role=button]')) return;
     if (target && t.el.contains(target) && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT|VIDEO|AUDIO)$/.test(target.tagName))) { holdPage(); return; }
     const sign = ev.key === ' ' && ev.shiftKey ? -1 : 1;
-    if (ev.ctrlKey || ev.metaKey || !scrollsThere(t, target, way[0] * sign, way[1] * sign)) ev.preventDefault();
+    if (!scrollsThere(t, target, way[0] * sign, way[1] * sign)) ev.preventDefault();
     else holdPage();
 }
 
